@@ -985,7 +985,7 @@ class AdminRoutesTest extends TestCase
             $this->assertNull(session('error_message'),(string)session('error_message'));
             $response->assertRedirect('/admin/admins');
             $business=\App\Models\VendorsBusinessDetail::where('vendor_id',$vendor->id)->firstOrFail();
-            $storedPath=public_path('front/images/bank_copies/'.$business->bank_copy_image);
+            $storedPath=\Illuminate\Support\Facades\Storage::disk('local')->path($business->bank_copy_image);
             $this->assertFileExists($storedPath);
             $this->assertSame('010-2222-3333',$vendorAdmin->fresh()->mobile);
             $this->assertDatabaseHas('vendors_bank_details',['vendor_id'=>$vendor->id,'bank_name'=>'QA bank','bank_ifsc_code'=>'']);

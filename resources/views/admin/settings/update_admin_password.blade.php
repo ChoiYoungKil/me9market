@@ -8,7 +8,7 @@
                 <div class="col-md-12 grid-margin">
                     <div class="row">
                         <div class="col-12 col-xl-8 mb-4 mb-xl-0">
-                            <h3 class="font-weight-bold">Admin Settings</h3>
+                            <h3 class="font-weight-bold">관리자 설정</h3>
                         </div>
 
                     </div>
@@ -25,7 +25,7 @@
                             https://laravel.com/docs/9.x/session#determining-if-an-item-exists-in-the-session --}}
                             @if (Session::has('error_message')) <!-- AdminController.php, updateAdminPassword() 메서드 확인 -->
                                 <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                                    <strong>Error:</strong> {{ Session::get('error_message') }}
+                                    <strong>오류</strong> {{ Session::get('error_message') }}
                                     <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                                         <span aria-hidden="true">&times;</span>
                                     </button>
@@ -42,7 +42,7 @@
                             {{-- 관리자 비밀번호 업데이트 성공 시 Bootstrap 성공 메시지: --}}
                             @if (Session::has('success_message')) <!-- AdminController.php, updateAdminPassword() 메서드 확인 -->
                                 <div class="alert alert-success alert-dismissible fade show" role="alert">
-                                    <strong>Success:</strong> {{ Session::get('success_message') }}
+                                    <strong>완료</strong> {{ Session::get('success_message') }}
                                     <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                                         <span aria-hidden="true">&times;</span>
                                     </button>
@@ -51,7 +51,11 @@
 
 
 
-                            <h4 class="card-title">Update Admin Password</h4>
+                            <h4 class="card-title">관리자 비밀번호 변경</h4>
+                            <p>영문 대문자와 소문자, 숫자를 포함해 12자 이상 입력해 주세요.</p>
+                            @foreach ($errors->all() as $error)
+                                <p role="alert">{{ $error }}</p>
+                            @endforeach
 
 
 
@@ -60,33 +64,33 @@
 
 
                                 <div class="form-group">
-                                    <label>Admin Username/Email</label>
+                                    <label>관리자 이메일</label>
                                     <input class="form-control" value="{{ $adminDetails['email'] }}" readonly>
                                     <!-- AdminController.php의 updateAdminPassword() 메서드 확인 -->
                                 </div>
                                 <div class="form-group">
-                                    <label>Admin Type</label>
-                                    <input class="form-control" value="{{ $adminDetails['type'] }}" readonly>
+                                    <label>관리자 구분</label>
+                                    <input class="form-control" value="{{ __('roles.'.$adminDetails['type']) }}" readonly>
                                 </div>
                                 <div class="form-group">
-                                    <label for="current_password">Current Password</label>
+                                    <label for="current_password">현재 비밀번호</label>
                                     <input type="password" class="form-control" id="current_password"
-                                        placeholder="Enter Current Password" name="current_password" required>
+                                        placeholder="현재 비밀번호를 입력해 주세요" name="current_password" required>
                                     <span id="check_password"></span>
                                     <!-- admin/js/custom.js의 AJAX 호출에서 비밀번호가 올바른지 여부를 표시하는 데 사용됩니다. -->
                                 </div>
                                 <div class="form-group">
-                                    <label for="new_password">New Password</label>
+                                    <label for="new_password">새 비밀번호</label>
                                     <input type="password" class="form-control" id="new_password"
-                                        placeholder="Enter New Password" name="new_password" required>
+                                        placeholder="새 비밀번호를 입력해 주세요" name="new_password" required>
                                 </div>
                                 <div class="form-group">
-                                    <label for="confirm_password">Confirm Password</label>
+                                    <label for="confirm_password">새 비밀번호 확인</label>
                                     <input type="password" class="form-control" id="confirm_password"
-                                        placeholder="Confirm Password" name="confirm_password" required>
+                                        placeholder="새 비밀번호 확인" name="confirm_password" required>
                                 </div>
-                                <button type="submit" class="btn btn-primary mr-2">Submit</button>
-                                <button type="reset" class="btn btn-light">Cancel</button>
+                                <button type="submit" class="btn btn-primary mr-2">저장</button>
+                                <button type="reset" class="btn btn-light">초기화</button>
                             </form>
 
 

@@ -166,6 +166,10 @@
                                                                     @php $btype = $admin->vendorBusiness->shop_business_type ?? old('shop_business_type'); @endphp
                                                                     <ul class="chk01">
                                                                         <li>
+                                                                            <input type="radio" name="shop_business_type" id="btype_personal" value="개인판매" {{ $btype == '개인판매' ? 'checked' : '' }}>
+                                                                            <label for="btype_personal">개인판매</label>
+                                                                        </li>
+                                                                        <li>
                                                                             <input type="radio" name="shop_business_type" id="btype_1" value="개인사업자" {{ $btype == '개인사업자' ? 'checked' : '' }}>
                                                                             <label for="btype_1">개인사업자</label>
                                                                         </li>

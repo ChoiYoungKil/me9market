@@ -137,14 +137,16 @@ class SettlementController extends Controller
         $vendorId = (int) $request->query('vendor_id');
 
         if (! $vendorId) {
-            abort(404);
+            return redirect()->route('admin.settlements.index')
+                ->with('error_message', '정산 대상 채널과 기간을 먼저 선택해 주세요.');
         }
 
         $shopChannelId = $this->normalizeShopChannelId($request->query('shop_channel_id'));
         $summary = $calculator->preview($period, $vendorId, $shopChannelId)->first();
 
         if (! $summary) {
-            abort(404);
+            return redirect()->route('admin.settlements.index')
+                ->with('error_message', '선택한 조건에 해당하는 정산 내역이 없습니다.');
         }
 
         $rows = $calculator->items($period, $vendorId, $shopChannelId)

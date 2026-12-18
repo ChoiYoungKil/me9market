@@ -251,14 +251,14 @@ class AdminController extends Controller
             // Customizing Laravel's Validation Error Messages: https://laravel.com/docs/9.x/validation#customizing-the-error-messages    // Customizing Validation Rules: https://laravel.com/docs/9.x/validation#custom-validation-rules
             $rules = [
                 'admin_name'   => 'required|regex:/^[\pL\s\-]+$/u', // only alphabetical characters and spaces
-                'admin_mobile' => 'required|numeric',
+                'admin_mobile' => ['required', 'regex:/^01[016789]-?[0-9]{3,4}-?[0-9]{4}$/'],
             ];
 
             $customMessages = [ 
                 'admin_name.required'   => '이름을 입력해 주세요',
                 'admin_name.regex'      => '유효한 이름을 입력해 주세요',
                 'admin_mobile.required' => '휴대폰 번호를 입력해 주세요',
-                'admin_mobile.numeric'  => '유효한 휴대폰 번호를 입력해 주세요',
+                'admin_mobile.regex'  => '유효한 휴대폰 번호를 입력해 주세요',
             ];
 
             $this->validate($request, $rules, $customMessages);
@@ -706,11 +706,13 @@ class AdminController extends Controller
         if ($id == "") {
             $title = "관리자/판매자 등록";
             $admin = new Admin;
+            $admin->confirm = 'No';
+            $admin->vendor_id = 0;
             $admin->type = 'vendor'; // Default to vendor to show sections
             $message = "관리자/판매자가 성공적으로 등록되었습니다!";
         } else {
             $title = "관리자/판매자 수정";
-            $admin = Admin::with(['vendorPersonal', 'vendorBusiness', 'vendorBank'])->find($id);
+            $admin = Admin::with(['vendorPersonal', 'vendorBusiness', 'vendorBank'])->findOrFail($id);
             $message = "관리자/판매자 정보가 성공적으로 수정되었습니다!";
         }
 
@@ -727,7 +729,7 @@ class AdminController extends Controller
                 'name' => 'required|regex:/^[\pL\s\-]+$/u',
                 'mobile' => 'required',
                 'email' => 'required|email|unique:admins,email,' . $id,
-                'type' => 'required',
+                'type' => ['required', \Illuminate\Validation\Rule::in($admin->exists ? [$admin->type] : ['vendor', 'admin', 'subadmin'])],
                 'image' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:5120',
                 'address_proof_image' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
                 'bank_copy_image' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
@@ -758,11 +760,13 @@ class AdminController extends Controller
                     $license_number = $data['business_license_1'] . '-' . $data['business_license_2'] . '-' . $data['business_license_3'];
                 }
 
+                $newFiles = [];
                 \Illuminate\Support\Facades\DB::beginTransaction();
                 try {
                     if ($id == "") {
                         // 1. Create Vendor (Minimal)
                         $vendor = new Vendor;
+                        $vendor->confirm = 'No';
                         $vendor->name = $data['name'];
                         $vendor->mobile = $data['mobile'];
                         $vendor->email = $data['email'];
@@ -810,42 +814,16 @@ class AdminController extends Controller
                         'shop_address_detail' => $data['address2'] ?? '',
                     ];
 
-                    if ($request->hasFile('address_proof_image')) {
-                        $img = $request->file('address_proof_image');
-                        if ($img->isValid()) {
-                            $imgName = 'license_' . Str::uuid() . '.' . $img->extension();
-                            $img->move(public_path('front/images/bank_copies'), $imgName);
-                            $businessData['address_proof_image'] = $imgName;
-                        }
-                    }
-
-                    $business = VendorsBusinessDetail::where('vendor_id', $vendor_id)->first() ?? new VendorsBusinessDetail;
-                    $business->forceFill(['vendor_id' => $vendor_id] + $businessData)->save();
-
-                    // 4. Handle Bank Details (Step 3)
-                    $bankData = [
-                        'bank_name' => $data['bank_name'] ?? '',
-                        'account_number' => $data['account_number'] ?? '',
-                        'account_holder_name' => $data['account_holder_name'] ?? '',
-                        'bank_ifsc_code' => VendorsBankDetail::where('vendor_id', $vendor_id)->value('bank_ifsc_code') ?? '',
-                    ];
-
-                    if ($request->hasFile('bank_copy_image')) {
-                        $img = $request->file('bank_copy_image');
-                        if ($img->isValid()) {
-                            $imgName = 'bankbook_' . Str::uuid() . '.' . $img->extension();
-                            $img->move(public_path('front/images/bank_copies'), $imgName);
-                            VendorsBusinessDetail::where('vendor_id', $vendor_id)->update(['bank_copy_image' => $imgName]);
-                        }
-                    }
-
-                    $bank = VendorsBankDetail::where('vendor_id', $vendor_id)->first() ?? new VendorsBankDetail;
-                    $bank->forceFill(['vendor_id' => $vendor_id] + $bankData)->save();
-
-                    \Illuminate\Support\Facades\DB::commit();
-                } catch (\Exception $e) {
-                    \Illuminate\Support\Facades\DB::rollback();
-                    return redirect()->back()->with('error_message', '데이터 처리 중 오류 발생: ' . $e->getMessage());
+                    app(\App\Services\MemberRegistration::class)->saveAdminDetails(
+                        $request, $vendor_id, $businessData, $newFiles
+                    );
+                    DB::commit();
+                } catch (\Throwable $e) {
+                    DB::rollBack();
+                    \Illuminate\Support\Facades\Storage::disk('local')->delete($newFiles);
+                    report($e);
+                    return redirect()->back()->withInput($request->except('password'))
+                        ->with('error_message', '관리자 정보를 저장하지 못했습니다. 입력 내용을 확인해 주세요.');
                 }
             } else {
                 // Regular Admin/Subadmin

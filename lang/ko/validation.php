@@ -1,0 +1,46 @@
+<?php
+
+return [
+    'required' => ':attribute 항목을 입력해 주세요.',
+    'accepted' => '필수 항목에 동의해 주세요.',
+    'email' => '올바른 이메일 주소를 입력해 주세요.',
+    'unique' => '이미 사용 중인 :attribute입니다.',
+    'confirmed' => '비밀번호와 비밀번호 확인이 일치하지 않습니다.',
+    'same' => ':attribute 항목이 일치하지 않습니다.',
+    'numeric' => ':attribute 항목에 숫자만 입력해 주세요.',
+    'integer' => ':attribute 항목에 정수를 입력해 주세요.',
+    'regex' => ':attribute 형식을 확인해 주세요.',
+    'string' => ':attribute 항목을 문자로 입력해 주세요.',
+    'in' => '선택한 항목을 확인해 주세요.',
+    'exists' => '해당 정보를 찾을 수 없습니다.',
+    'file' => '올바른 파일을 선택해 주세요.',
+    'image' => '이미지 파일을 선택해 주세요.',
+    'uploaded' => '파일을 업로드하지 못했습니다. 파일 크기를 확인해 주세요.',
+    'mimes' => '업로드 가능한 파일 형식은 :values 입니다.',
+    'max' => [
+        'file' => '파일 크기는 :max KB 이하여야 합니다.',
+        'string' => ':attribute 항목은 :max 자 이내로 입력해 주세요.',
+        'numeric' => ':attribute 항목은 :max 이하여야 합니다.',
+        'array' => ':max 개까지 선택할 수 있습니다.',
+    ],
+    'min' => [
+        'file' => '파일 크기는 :min KB 이상이어야 합니다.',
+        'string' => ':attribute 항목은 :min 자 이상 입력해 주세요.',
+        'numeric' => ':attribute 항목은 :min 이상이어야 합니다.',
+        'array' => ':min 개 이상 선택해 주세요.',
+    ],
+    'password' => [
+        'letters' => '비밀번호에 영문자를 포함해 주세요.',
+        'mixed' => '비밀번호에 영문 대문자와 소문자를 모두 포함해 주세요.',
+        'numbers' => '비밀번호에 숫자를 포함해 주세요.',
+        'symbols' => '비밀번호에 특수문자를 포함해 주세요.',
+    ],
+    'attributes' => [
+        'name' => '이름', 'username' => '아이디', 'email' => '이메일', 'password' => '비밀번호',
+        'current_password' => '현재 비밀번호', 'new_password' => '새 비밀번호', 'confirm_password' => '비밀번호 확인',
+        'mobile' => '휴대전화 번호', 'mobile_1' => '연락처 앞자리', 'mobile_2' => '연락처 중간자리', 'mobile_3' => '연락처 뒷자리',
+        'shop_name' => '상호명', 'shop_business_type' => '사업자 구분', 'type' => '회원 구분',
+        'bank_name' => '은행명', 'account_number' => '계좌번호', 'account_holder_name' => '예금주',
+        'zipcode' => '우편번호', 'address1' => '주소', 'address2' => '상세주소', 'title' => '제목', 'content' => '내용',
+    ],
+];

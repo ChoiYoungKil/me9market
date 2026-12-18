@@ -14,6 +14,6 @@
     <div class="r_bx">
         <div class="name">[{{ Auth::guard('admin')->user()->type ?? '관리자' }}]
             {{ Auth::guard('admin')->user()->name ?? '회원명' }}</div>
-        <a href="{{ url('admin/logout') }}" class="btn icon1">logout</a>
+        <a href="{{ url('admin/logout') }}" class="btn icon1">로그아웃</a>
     </div>
 </header><!-- //header -->

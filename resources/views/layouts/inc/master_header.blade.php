@@ -17,6 +17,6 @@
             @csrf
         </form>
         <a href="{{ url()->current() }}" onclick="event.preventDefault(); document.getElementById('logout-form').submit();"
-            class="btn icon1">logout</a>
+            class="btn icon1">로그아웃</a>
     </div>
 </header><!-- //header -->

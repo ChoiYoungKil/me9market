@@ -4,6 +4,7 @@
 @section('content')
 <div id="contents" class="admin-workspace admin-legacy"><div class="order-workspace settlement-workspace">
 <div class="order-page-heading"><div><p>전체관리자</p><h1>정산관리</h1></div></div>
+@if(session('error_message'))<section class="order-panel" role="alert">{{ session('error_message') }}</section>@endif
 @if(session('success_message'))<section class="order-panel" role="status">{{ session('success_message') }}</section>@endif
 @if($errors->any())<section class="order-panel" role="alert">{{ $errors->first() }}</section>@endif
 <section class="order-panel"><form id="settlement-search" method="GET" action="{{ route('admin.settlements.index') }}" class="order-search-row">
