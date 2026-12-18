@@ -1,14 +1,16 @@
 @extends('layouts.shop')
 @section('content')
+@php($freeReview = app(\App\Services\ShopChannelRuntime::class)->isFreeReview())
 <div id="contents"><div id="join" class="order_form">
     <div class="top_v"><h1 class="title">주문서 작성</h1></div>
     <div class="shop-inner">
         @if(empty($cartItems))
             <div class="shop-empty">장바구니가 비어 있습니다.<div class="shop-actions"><a class="shop-btn primary" href="{{ route('shop.products_list') }}">상품 보러가기</a></div></div>
         @else
-        <form action="{{ route('front.shop.order.checkout') }}" method="POST" data-shipping-quote="{{ route('front.shop.order.shipping_quote') }}" data-checkout-total="{{ $totals['total'] }}" @if($canCheckout) data-mock-checkout @endif>
+        <form action="{{ route('front.shop.order.checkout') }}" method="POST" data-shipping-quote="{{ route('front.shop.order.shipping_quote') }}" data-checkout-total="{{ $totals['total'] }}" @if($canCheckout && ! $freeReview) data-mock-checkout @endif>
             @csrf
-            @if($canCheckout)<p class="shop-message" role="status">로컬 검수용 모의결제입니다. 실제 금액이 청구되거나 상품이 배송되지 않습니다.</p>@endif
+            @if($freeReview)<p class="shop-message">시연 전용 0원 주문입니다. 실제 청구와 배송은 없습니다.</p>@endif
+            @if($canCheckout && ! $freeReview)<p class="shop-message" role="status">로컬 검수용 모의결제입니다. 실제 금액이 청구되거나 상품이 배송되지 않습니다.</p>@endif
             <input type="hidden" name="expected_total" value="{{ $totals['total'] }}">
             <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
             <p data-shipping-message role="status">배송주소를 입력하면 지역 배송비가 반영됩니다.</p>
@@ -67,13 +69,13 @@
             </section>
             <section class="shop-form-section shop-checkout-payment" aria-label="결제금액 및 결제수단">
                 <div class="shop-payment-row"><h2>결제금액</h2><strong data-checkout-payable>{{ number_format($totals['total']) }}원</strong></div>
-                <div class="shop-payment-row"><h2>결제수단</h2><div class="shop-payment-methods"><label class="shop-check"><input type="radio" name="payment_method" value="Card" required @checked(old('payment_method','Card')==='Card')>신용카드</label><label class="shop-check"><input type="radio" name="payment_method" value="BankTransfer" @checked(old('payment_method')==='BankTransfer')>실시간계좌이체</label></div></div>
+                @unless($freeReview)<div class="shop-payment-row"><h2>결제수단</h2><div class="shop-payment-methods"><label class="shop-check"><input type="radio" name="payment_method" value="Card" required @checked(old('payment_method','Card')==='Card')>신용카드</label><label class="shop-check"><input type="radio" name="payment_method" value="BankTransfer" @checked(old('payment_method')==='BankTransfer')>실시간계좌이체</label></div></div>@endunless
             </section>
             @include('front.shop.partials.checkout_privacy')
             @unless($canCheckout)<p class="shop-payment-unavailable" role="status">현재 결제를 이용할 수 없습니다. 판매자에게 문의해 주세요.</p>@endunless
-            <div class="shop-actions shop-checkout-actions"><a class="shop-btn dark" href="{{ route('front.shop.cart.index') }}">취소</a><button class="shop-btn primary" type="submit" data-checkout-submit @disabled(!$canCheckout)>결제하기</button></div>
+            <div class="shop-actions shop-checkout-actions"><a class="shop-btn dark" href="{{ route('front.shop.cart.index') }}">취소</a><button class="shop-btn primary" type="submit" data-checkout-submit @disabled(!$canCheckout)>{{ $freeReview ? '0원 시연 주문 접수' : '결제하기' }}</button></div>
         </form>
-        @if($canCheckout)<dialog id="shop-mock-payment" class="shop-dialog" aria-labelledby="shop-mock-payment-title"><div class="shop-dialog-head"><h2 id="shop-mock-payment-title">검수용 모의결제</h2><button type="button" class="shop-dialog-close" data-close aria-label="닫기">×</button></div><div class="shop-dialog-body"><p>실제 PG 승인이나 금액 청구 없이 주문 저장을 검수합니다.</p><dl class="shop-meta"><dt>결제수단</dt><dd data-mock-method></dd><dt>최종 결제금액</dt><dd data-mock-amount></dd></dl><div class="shop-actions"><button type="button" class="shop-btn" data-close>결제 취소</button><button type="button" class="shop-btn primary" data-mock-confirm>모의결제 승인</button></div></div></dialog>@endif
+        @if($canCheckout && ! $freeReview)<dialog id="shop-mock-payment" class="shop-dialog" aria-labelledby="shop-mock-payment-title"><div class="shop-dialog-head"><h2 id="shop-mock-payment-title">검수용 모의결제</h2><button type="button" class="shop-dialog-close" data-close aria-label="닫기">×</button></div><div class="shop-dialog-body"><p>실제 PG 승인이나 금액 청구 없이 주문 저장을 검수합니다.</p><dl class="shop-meta"><dt>결제수단</dt><dd data-mock-method></dd><dt>최종 결제금액</dt><dd data-mock-amount></dd></dl><div class="shop-actions"><button type="button" class="shop-btn" data-close>결제 취소</button><button type="button" class="shop-btn primary" data-mock-confirm>모의결제 승인</button></div></div></dialog>@endif
         <dialog id="postcode-dialog" class="shop-dialog" aria-labelledby="postcode-title"><div class="shop-dialog-head"><h2 id="postcode-title">우편번호 찾기</h2><button type="button" data-close class="shop-dialog-close" aria-label="닫기" title="닫기">&times;</button></div><div data-postcode-container style="min-height:420px;"><p class="shop-empty" role="status">주소 검색을 불러오는 중입니다.</p></div></dialog>
         @endif
     </div>

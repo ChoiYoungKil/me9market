@@ -385,9 +385,19 @@ class ShopChannelRuntime
         app(MemberCart::class)->save($this->currentChannel(), $cart);
     }
 
+    public function isFreeReview(): bool
+    {
+        if (! Auth::check() || ! Session::has(self::CHANNEL_KEY)) {
+            return false;
+        }
+        $shop = $this->currentChannel();
+        return ! $shop->is_public && ! $shop->use_purchase_sms
+            && cache()->has("free-review:{$shop->id}:".Auth::id());
+    }
+
     public function canCheckout(): bool
     {
-        return config('shop_channel.payment_driver') === 'mock' && app()->environment(['local', 'testing']);
+        return $this->isFreeReview() || (config('shop_channel.payment_driver') === 'mock' && app()->environment(['local', 'testing']));
     }
 
     public function canRegister(): bool
@@ -436,7 +446,11 @@ class ShopChannelRuntime
             abort(422, '장바구니가 비어 있습니다.');
         }
 
-        try { return DB::transaction(function () use ($request, $shop, $items, $token) {
+        $review = $this->isFreeReview();
+        if (! $review && ! app()->environment(['local', 'testing'])) {
+            abort(403);
+        }
+        try { return DB::transaction(function () use ($request, $shop, $items, $token, $review) {
             if (Auth::id()) {
                 User::whereKey(Auth::id())->lockForUpdate()->firstOrFail();
             }
@@ -483,6 +497,17 @@ class ShopChannelRuntime
             unset($item);
 
             $totals = app(ShopOrderTotals::class)->calculate($items, $request->only('address', 'pincode'));
+            if ($review) {
+                $row = reset($items);
+                $key = "free-review:{$shop->id}:".Auth::id();
+                if (count($items) !== 1 || $row['joint_purchase'] || $row['price'] != 0
+                    || $row['product']->vendor_id != $shop->vendor_id || $row['product']->product_price != 0
+                    || $row['shop_product']->reward_points || $totals['total'] != 0 || $totals['shipping'] != 0
+                    || $request->integer('channel_points') || $request->integer('me9_points')
+                    || ! $token || cache()->pull($key) !== (int) $row['id']) {
+                    throw ValidationException::withMessages(['cart' => '지정된 0원 시연 상품만 주문할 수 있습니다.']);
+                }
+            }
             if ($request->filled('expected_total') && abs((float) $request->input('expected_total') - $totals['total']) > 0.01) {
                 throw ValidationException::withMessages(['shipping' => '배송비 또는 상품금액이 변경되었습니다. 최종 금액을 다시 확인해 주세요.']);
             }
@@ -503,7 +528,7 @@ class ShopChannelRuntime
             $order->checkout_token = $token;
             $order->address_detail = $request->input('address_detail');
             $order->recipient_email = $request->input('recipient_email') ?: $request->input('email');
-            $order->checkout_consent_snapshot = json_encode(['policy' => 'privacy', 'sha256' => hash_file('sha256', resource_path('policies/privacy.json')), 'review_only' => app()->environment(['local','testing']), 'confirmed_at' => now()->toIso8601String()], JSON_THROW_ON_ERROR);
+            $order->checkout_consent_snapshot = json_encode(['policy' => 'privacy', 'sha256' => hash_file('sha256', resource_path('policies/privacy.json')), 'review_only' => $review || app()->environment(['local','testing']), 'confirmed_at' => now()->toIso8601String()], JSON_THROW_ON_ERROR);
             $order->user_id = Auth::id() ?: 0;
             $order->name = $request->input('name', Auth::user()->name ?? '비회원');
             $order->address = $request->input('address', '서울특별시 중구 세종대로 110');
@@ -521,8 +546,8 @@ class ShopChannelRuntime
             $order->coupon_code = '';
             $order->coupon_amount = 0;
             $order->order_status = 'Payment Captured';
-            $order->payment_method = $request->input('payment_method', 'Card');
-            $order->payment_gateway = 'Me9 Mock Payment';
+            $order->payment_method = $review ? '시연 전용' : $request->input('payment_method', 'Card');
+            $order->payment_gateway = $review ? 'DEMO' : 'Me9 Mock Payment';
             $order->used_point = $usedPoints;
             $order->grand_total = $totals['total'] - $usedPoints;
             $order->save();
@@ -616,7 +641,7 @@ class ShopChannelRuntime
                 ));
             }
 
-            DB::afterCommit(function () use ($shop, $order, $createdItems) {
+            if (! $review) DB::afterCommit(function () use ($shop, $order, $createdItems) {
                 try {
                     if (app()->environment('local')) {
                         Mail::mailer('log')->to($order->email, $order->name)->send(new ShopOrderConfirmation($shop, $order, $createdItems));
