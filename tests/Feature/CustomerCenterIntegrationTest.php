@@ -111,6 +111,27 @@ class CustomerCenterIntegrationTest extends TestCase
             ->assertDontSee('비노출 FAQ');
     }
 
+    public function test_invalid_contact_fields_or_reused_challenge_do_not_create_records(): void
+    {
+        $this->actingAs(User::factory()->create())->withSession(['captcha_code' => 'ABCDEFGHJK']);
+        $payload = [
+            'company_name' => '문의 시연', 'manager_name' => '담당자',
+            'manager_tel_1' => '010', 'manager_tel_2' => '1234', 'manager_tel_3' => '5678',
+            'manager_email_1' => 'test', 'manager_email_2' => 'example.test',
+            'message' => '제휴 문의', 'captcha' => 'ABCDEFGHJK',
+            'agree_terms' => 'on', 'agree_privacy' => 'on',
+        ];
+        $ajax = ['X-Requested-With' => 'XMLHttpRequest'];
+        foreach (['manager_tel_2' => 'abc', 'manager_email_2' => 'invalid', 'agree_terms' => 'no',
+            'agree_privacy' => 'no', 'message' => str_repeat('가', 3001)] as $key => $invalid) {
+            $this->postJson('/contact', [$key => $invalid] + $payload, $ajax)->assertUnprocessable();
+        }
+        $this->assertDatabaseCount('contacts', 0);
+        $this->postJson('/contact', $payload, $ajax)->assertOk();
+        $this->postJson('/contact', $payload, $ajax)->assertUnprocessable()->assertJsonValidationErrors('captcha');
+        $this->assertDatabaseCount('contacts', 1);
+    }
+
     public function test_front_contact_submission_is_managed_from_admin_contacts()
     {
         $admin = $this->admin();

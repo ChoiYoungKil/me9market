@@ -135,3 +135,9 @@
 .portal-admin #l_menu .dep1_wrap>.dep1>a.admin-dashboard-home:hover,
 .portal-admin #l_menu .dep1_wrap>.dep1>a.admin-dashboard-home[aria-current=page]{background:#4b6cf7!important;border-color:#4b6cf7;color:#fff}
 .portal-admin a.admin-dashboard-home:focus-visible{outline:2px solid #92a8f6;outline-offset:2px}
+
+/* 배너 안내 문구가 좁은 화면에서도 표 안에서 줄바꿈되도록 한다. */
+.portal-admin #contents.admin-banner-editor #banner-image-help {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
