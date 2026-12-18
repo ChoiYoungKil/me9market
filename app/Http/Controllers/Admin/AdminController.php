@@ -108,6 +108,14 @@ class AdminController extends Controller
         return view('admin.dashboard', compact('counts', 'statusLabels', 'workQueue', 'totalItems', 'periodStart', 'periodEnd', 'topProducts', 'topCategories', 'recentOrders', 'recentPoints', 'charts'));
     }
 
+    public function storyboardUpdates(\App\Services\StoryboardReviewHistory $history)
+    {
+        $html = view('admin.storyboard.updates', ['updates' => $history->updates()])->render();
+
+        return response()->json(['revision' => hash('sha256', $html), 'html' => $html])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function storyboardTestbed(Request $request)
     {
         $frontUrl = app()->environment('local') ? $request->getSchemeAndHttpHost() : rtrim(config('storyboard.front_url'), '/');

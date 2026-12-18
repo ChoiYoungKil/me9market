@@ -113,6 +113,9 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Admin')->group(function
         });
         Route::get('dashboard', 'AdminController@dashboard')->name('admin.dashboard'); // 관리자 로그인
         if (config('storyboard.enabled')) {
+            Route::get('storyboard-test/updates', 'AdminController@storyboardUpdates')
+                ->middleware('admin.role:superadmin,admin')
+                ->name('admin.storyboard_updates');
             Route::get('storyboard-test', 'AdminController@storyboardTestbed')
                 ->middleware('admin.role:superadmin,admin')
                 ->name('admin.storyboard_testbed');

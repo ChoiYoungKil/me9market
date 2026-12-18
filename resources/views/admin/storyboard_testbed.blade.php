@@ -63,6 +63,15 @@
             td { width: auto; padding: 4px 0; border: 0; }
         }
         @media (max-width: 560px) { .accounts { grid-template-columns: 1fr; } main { padding: 16px; } }
+        #latest-checks { border-radius:12px; padding:24px; color:#24334d; }
+        #latest-checks h2 { margin:0; font-size:22px; }
+        #latest-checks h3 { margin:18px 0 0; font-size:17px; }
+        #latest-checks dl>div { display:grid; grid-template-columns:150px minmax(0,1fr) 170px; gap:16px; padding:13px 0; border-top:1px solid #e4eaf1; }
+        #latest-checks dt { font-weight:700; color:#244aba; }
+        #latest-checks dd { margin:0; }
+        #latest-checks code,.update-time,#refresh-status { color:#536480; font-size:13px; }
+        #latest-checks .pending { padding:12px; background:#fff4e2; color:#87400d; border-radius:6px; }
+        @media(max-width:760px){#latest-checks dl>div {grid-template-columns:1fr;gap:4px}}
         .review-summary { padding:18px; border:1px solid #d5dbe1; background:#fff; margin:20px 0; line-height:1.7; }
         .review-summary p { margin:6px 0; }
         .review-tools { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0; align-items:center; }
@@ -113,12 +122,49 @@
 <main>
     <div class="notice">전체 관리자 전용 검수 화면입니다. 링크를 열어도 현재 로그인 계정은 자동 전환되지 않습니다. 계정 생성·클레임 접수·탈퇴는 각 화면에서 직접 진행합니다.</div>
 
-    <section class="review-summary" id="production-review" aria-label="운영환경 재검수 결과">
-        <h2>운영환경 재검수 · {{ $productionReview['date'] }}</h2>
+    <section class="review-summary" id="latest-checks">
+        <h2>최근 수정 및 운영 검증</h2>
+        <span id="refresh-status" role="status">15초마다 새 기록 확인</span>
+        <div id="updates-body">
+            @include('admin.storyboard.updates', ['updates' => app(\App\Services\StoryboardReviewHistory::class)->updates()])
+        </div>
+    </section>
+    <script>
+        (() => {
+            const status = document.getElementById('refresh-status');
+            const body = document.getElementById('updates-body');
+            let revision = '', loading = false;
+            async function refresh() {
+                if (document.hidden || loading) return;
+                loading = true;
+                try {
+                    const response = await fetch(@json(route('admin.storyboard_updates')), {
+                        headers: {Accept:'application/json'}, cache:'no-store', redirect:'error'
+                    });
+                    if (!response.ok) throw new Error();
+                    const data = await response.json();
+                    if (data.revision !== revision) {
+                        body.innerHTML = data.html;
+                        revision = data.revision;
+                    }
+                    status.textContent = '15초마다 새 기록 확인 · 마지막 동기화 ' + new Date().toLocaleTimeString('ko-KR');
+                } catch {
+                    status.textContent = '동기화가 지연되고 있습니다. 로그인 상태를 확인해 주세요.';
+                } finally {
+                    loading = false;
+                }
+            }
+            refresh();
+            setInterval(refresh, 15000);
+            document.addEventListener('visibilitychange', refresh);
+        })();
+    </script>
+    <section class="review-summary" id="production-review"  aria-label="운영환경 재검수 결과">
+        <h2>이전 운영환경 검수 기록 · {{ $productionReview['date'] }}</h2>
         <p class="bad">{{ $productionReview['verdict'] }}</p>
         <p>{{ $productionReview['environment'] }}</p>
         <p>{{ $productionReview['scope_note'] }}</p>
-        <h3>발견 사항과 현재 상태</h3>
+        <h3>당시 발견 사항과 조치 상태</h3>
         <ul>@foreach($productionReview['findings'] as $finding)
             <li><strong>[{{ $finding['status'] }}] {{ $finding['title'] }}</strong><p>{{ $finding['evidence'] }}</p><p>{{ $finding['next_step'] }}</p></li>
         @endforeach</ul>

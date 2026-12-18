@@ -28,6 +28,9 @@ $groups=[
  ['정산관리','settlements','admin/settlements',[]],
  ['처리 이력','activities','admin/activities',[]],
 ];
+if ($full && config('storyboard.enabled')) {
+    $groups[] = ['스토리보드 검수','storyboard','admin/storyboard-test',[]];
+}
 $activeKeys=['settings'=>['update_admin_details','update_admin_password'],'members'=>['users','seller-review','admins','add_edit_user','add_edit_admin','view_vendor_details'],'channels'=>['shop-channel-closures'],'products'=>['products','products-gallery','categories','sections','brands','filters','attributes','banners','coupons','ratings'],'support'=>['notices','faqs','contacts'],'channel_points'=>['channel_points','channel-points']];
 @endphp
 <div id="l_menu"><div class="con_bx"><div class="con1"><div class="con_w"><ul class="dep1_wrap">
