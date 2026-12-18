@@ -24,6 +24,27 @@
         return '<div class="order-table-scroll" tabindex="0" aria-label="주문상품 가로 스크롤"><table class="order-table"><thead><tr>' + (selectable ? '<th>선택</th>' : '') + heads.map(h=>'<th>'+h+'</th>').join('') + '</tr></thead><tbody>' + (items.length ? items.map(item => '<tr>' + (selectable ? '<td><input type="checkbox" aria-label="상품 '+item.id+' 선택" name="item_ids[]" value="'+item.id+'" '+(item.can_manage ? 'checked' : 'disabled')+'></td>' : '') +
             '<td>'+esc(item.status_label)+'</td><td class="order-product-name">'+esc(item.product_name)+'</td><td>'+esc(item.product_code)+'</td><td>'+esc(item.option_name)+'</td><td>'+item.qty+'</td>' + ['cancel','return','exchange'].map(t=>'<td>'+(item.status.startsWith(t)?item.qty:0)+'</td>').join('') + '<td>'+esc(item.channel_financial.form)+'</td>' + ['paid_cash_amount','used_point_amount','paid_line_total','shipping_amount','discount_amount'].map(k=>'<td>'+money(item[k])+(k==='used_point_amount'?' p':' 원')+'</td>').join('') + '<td>'+money(item.channel_financial.purchase)+' 원</td><td>'+money(item.channel_financial.purchase_shipping)+' 원</td><td>'+money(item.reward_points)+' p</td><td>'+esc(item.courier_name || '-')+'</td><td>'+esc(item.tracking_number || '-')+'</td></tr>').join('') : '<tr class="portal-empty-row"><td colspan="20" class="portal-empty-cell">등록된 자료가 없습니다.</td></tr>') + '</tbody></table></div>';
     }
+    const config={paid:['결제완료',['awaiting_payment']],ready:['발주 요청 (배송대기)',['paid']],shipping:['배송관리',['ready_to_ship','shipping']],delivered:['배송완료',['shipping']],confirmed:['구매확정',['delivered']],cancel_request:['취소 요청',['awaiting_payment','paid','ready_to_ship']],return_request:['반품 요청',['shipping','delivered']],exchange_request:['교환 요청',['shipping','delivered']]};
+    function allowedStatuses(key) {
+        return config[key]?.[1] || definitions[key]?.from || [];
+    }
+    function updateActions() {
+        const bar = detail.querySelector('.order-actions');
+        if (!bar) return;
+        const items = selectedItems();
+        let enabled = 0;
+        for (const control of bar.querySelectorAll('[data-order-action]')) {
+            const allowed = allowedStatuses(control.dataset.orderAction);
+            control.disabled = !items.length || items.some(item => !allowed.includes(item.status));
+            if (!control.disabled) enabled++;
+        }
+        bar.nextElementSibling.textContent = !items.length ? '처리할 상품을 선택해 주세요.' :
+            enabled ? '선택한 상품의 현재 상태에서 가능한 작업만 활성화됩니다.' :
+            items.length > 1 ? '같은 상태의 상품끼리 선택해 주세요.' : '현재 상태에서는 추가로 처리할 작업이 없습니다.';
+    }
+    detail.addEventListener('change', event => {
+        if (event.target.name === 'item_ids[]') updateActions();
+    });
     function renderDetail() {
         document.getElementById('order-detail-tabs').innerHTML = Object.entries(tabs).map(([key,label])=>'<button type="button" data-detail-tab="'+key+'" aria-selected="'+(tab===key)+'">'+label+'</button>').join('');
         const items = visibleItems();
@@ -42,6 +63,11 @@
         if(['cancel','return','exchange'].includes(tab)) html += '<div class="order-actions">'+Object.entries(definitions).filter(([key])=>key.startsWith(tab+'_')).map(([key,d])=>button(key,d.label)).join('')+'</div>';
         if(tab==='info') html += '<h3>주문 상태 변경 정보</h3><div class="order-history">'+esc((order.events || []).map(e=>date(e.created_at)+' '+e.status_label+' / 상품 #'+e.order_product_id+' / '+e.actor).concat((order.claims_data || []).map(c=>claimNo(c)+' · '+date(c.created_at)+' '+c.reason+'\n'+(c.admin_comment || ''))).join('\n') || '등록된 처리 이력이 없습니다.')+'</div>';
         document.getElementById('order-detail-body').innerHTML=html;
+        const bar = detail.querySelector('.order-actions');
+        if (bar) {
+            bar.insertAdjacentHTML('afterend', '<p class="order-action-help" role="status"></p>');
+            updateActions();
+        }
     }
     function openOrder(id, nextTab = 'info') { order=orders.find(o=>o.id===Number(id)); if(!order)return; tab=nextTab; renderDetail(); if(!detail.open)detail.showModal(); }
     function selectedItems() {
@@ -58,9 +84,8 @@
         let title='',html='';
         if(key==='payment_log') { title='PG 연동 로그';html='<p class="order-notice">결제수단: '+esc(order.payment_method)+' / PG: '+esc(order.payment_gateway)+'</p>'+((order.payment_logs || []).length ? order.payment_logs.map(log=>facts([['거래번호',log.payment_id],['결제금액',money(log.amount)+' '+log.currency],['결과',log.payment_status],['연동일시',log.created_at]])).join('') : '<p>이 주문에 저장된 PG 연동 로그가 없습니다.</p>'); }
         else {
-            const config={paid:['결제완료',['awaiting_payment']],ready:['발주 요청 (배송대기)',['paid']],shipping:['배송관리',['ready_to_ship','shipping']],delivered:['배송완료',['shipping']],confirmed:['구매확정',['delivered']],cancel_request:['취소 요청',['awaiting_payment','paid','ready_to_ship']],return_request:['반품 요청',['shipping','delivered']],exchange_request:['교환 요청',['shipping','delivered']]};
             const d=config[key];title=d?d[0]:definitions[key]?.label;
-            const allowed=d?d[1]:definitions[key]?.from || [];
+            const allowed=allowedStatuses(key);
             html='<p class="order-notice">'+esc(order.order_no)+' · 선택 상품 '+targetItems.length+'건\n'+esc(title)+' 처리를 진행하시겠습니까?</p>';
             if(!targetItems.length || targetItems.some(item=>!allowed.includes(item.status))) { html='<p class="order-notice">현재 상태에서는 '+esc(title)+' 처리를 할 수 없습니다. 처리 가능한 상품을 선택해 주세요.</p>';targetItems=[]; }
             else {

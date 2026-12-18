@@ -3,3 +3,13 @@
 @media(max-width:700px){.portal #contents>.order-workspace{width:calc(100% - 32px);margin:20px auto}.order-panel{padding:18px}.order-page-heading>span{display:none}.order-fields{grid-template-columns:1fr}.order-toolbar{flex-wrap:wrap}.order-dialog{padding:18px;width:calc(100% - 24px)}.order-facts>div{grid-template-columns:100px minmax(0,1fr)}}
 .order-workspace *,.order-dialog *{box-sizing:border-box}.order-search-row>.order-button{height:44px}.order-workspace .order-tabs a{height:44px}.order-workspace fieldset+fieldset{margin-top:18px}.order-workspace legend{line-height:1.5!important}
 .order-product-images{display:flex;gap:12px;overflow-x:auto;margin:20px 0}.order-product-images img{width:160px;height:130px;object-fit:contain;border:1px solid #e1e5ef;border-radius:6px}.order-product-description{padding:20px;border:1px solid #e1e5ef;border-radius:6px;line-height:1.8;overflow-wrap:anywhere}.order-product-description img{max-width:100%;height:auto}
+
+#order-detail .order-actions button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+#order-detail .order-action-help {
+    margin-top: 10px;
+    color: #48576a;
+    font-size: 14px;
+}
