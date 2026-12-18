@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ShopChannel extends Model
 {
-    use HasFactory;
+    use HasFactory, \Illuminate\Database\Eloquent\SoftDeletes;
 
     protected $hidden = ['password', 'admin_password', 'pg_merchant_id', 'pg_site_code', 'pg_client_key', 'pg_secret_key'];
 

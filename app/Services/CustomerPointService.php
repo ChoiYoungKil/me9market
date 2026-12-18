@@ -129,7 +129,7 @@ class CustomerPointService
     {
         DB::transaction(function () use ($userId, $shop) {
             User::whereKey($userId)->lockForUpdate()->firstOrFail();
-            $shop = ShopChannel::whereKey($shop->id)->lockForUpdate()->firstOrFail();
+            $shop = ShopChannel::withTrashed()->whereKey($shop->id)->lockForUpdate()->firstOrFail();
             if ((int) $shop->status === 1 || $shop->closure_status !== 'approved') {
                 throw ValidationException::withMessages(['shop_channel_id' => 'Shop 채널 운영중지 승인 완료 후 전환할 수 있습니다.']);
             }

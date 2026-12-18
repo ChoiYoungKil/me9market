@@ -1405,7 +1405,7 @@ class UserController extends Controller
             ->select('shop_channel_id')->selectRaw('SUM(points) as balance')->groupBy('shop_channel_id')->pluck('balance', 'shop_channel_id');
         $shopIds = VisitedChannel::where('user_id', $user->id)->whereNotNull('shop_channel_id')->pluck('shop_channel_id')
             ->merge($balances->keys())->unique();
-        $shops = ShopChannel::with('vendor.vendorbusinessdetails')->whereIn('id', $shopIds)->orderByDesc('id')->get();
+        $shops = ShopChannel::withTrashed()->with('vendor.vendorbusinessdetails')->whereIn('id', $shopIds)->orderByDesc('id')->get();
         $operatingShops = ShopChannel::whereIn('vendor_id', $shops->pluck('vendor_id'))->where('status', 1)
             ->where('closure_status', '!=', 'approved')->where('use_own_pg', false)->get()
             ->filter(fn ($shop) => (int) $shop->use_period_type !== 1 ||
@@ -1438,7 +1438,7 @@ class UserController extends Controller
             'shop_channel_id' => 'required|integer|exists:shop_channels,id',
         ]);
 
-        $shop = ShopChannel::findOrFail($data['shop_channel_id']);
+        $shop = ShopChannel::withTrashed()->findOrFail($data['shop_channel_id']);
         if ((int) $shop->status === 1 || ($shop->closure_status ?? 'none') !== 'approved') {
             return back()->with('error_message', 'Shop 채널 운영중지 승인 완료 후 Me9 포인트로 전환할 수 있습니다.');
         }

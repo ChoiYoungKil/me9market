@@ -85,6 +85,9 @@ class ShopChannelConfiguration
         $newFiles=[];
         try{return DB::transaction(function()use($request,$admin,$shop,$data,$keywords,$start,$end,$kept,$uploads,$vendor,$ownPg,$privateRows,&$newFiles){
             $shop=$shop?->newQuery()->whereKey($shop->id)->lockForUpdate()->firstOrFail()??new ShopChannel;
+            if ($request->boolean('status') && in_array($shop->closure_status, ['requested', 'approved'], true)) {
+                throw ValidationException::withMessages(['status' => '운영중지 신청 중이거나 승인된 채널은 다시 운영할 수 없습니다.']);
+            }
             $shop->vendor_id=$admin->vendor_id;if(!$shop->exists)$shop->channel_code=$data['channel_code'];
             foreach(['channel_name','copyright'] as $field)$shop->$field=$data[$field]??'';
             foreach(['status','is_public','use_period_type','use_logo','use_banner','use_og','use_admin','use_purchase_sms'] as $field)$shop->$field=$request->boolean($field);

@@ -472,6 +472,7 @@ Route::namespace('App\Http\Controllers\Front')->group(function () {
                 Route::get('/private-access-template', 'ChannelController@privateAccessTemplate')->name('channel.shop.private_access.template');
                 Route::post('/private-access-preview', 'ChannelController@previewPrivateAccess')->name('channel.shop.private_access.preview');
                 Route::get('/info', 'ChannelController@shopInfo')->name('channel.shop_info');
+                Route::get('/delete-check/{id}', 'ChannelController@checkShopDeletion')->name('channel.shop.delete.check');
                 Route::post('/delete/{id}', 'ChannelController@deleteShop')->name('channel.shop.delete');
                 Route::post('/copy/{id}', 'ChannelController@copyShop')->whereNumber('id')->name('channel.shop.copy');
                 Route::get('/product01', 'ChannelController@shopProduct01')->name('channel.shop_product01');

@@ -562,7 +562,8 @@ class ChannelRoutesTest extends TestCase
         ]);
 
         $this->actingAs($admin, 'admin')
-            ->post("/channel/shop/delete/{$otherShop->id}")
+            ->getJson(route('channel.shop.delete.check', $otherShop->id))->assertNotFound();
+        $this->post("/channel/shop/delete/{$otherShop->id}")
             ->assertNotFound();
         $this->assertDatabaseHas('shop_channels', ['id' => $otherShop->id]);
 
@@ -570,11 +571,14 @@ class ChannelRoutesTest extends TestCase
             ->post("/channel/shop/delete/{$shop->id}")
             ->assertRedirect(route('channel.shop_list'));
 
-        $this->assertDatabaseMissing('shop_channels', ['id' => $shop->id]);
-        $this->assertDatabaseMissing('shop_channel_products', ['id' => $shopProduct->id]);
+        $this->assertNotNull(ShopChannel::find($shop->id));
+        $shop->update(['status' => 0, 'closure_status' => 'approved']);
+        $this->post(route('channel.shop.delete', $shop->id))->assertSessionHas('success_message');
+        $this->assertSoftDeleted($shop);
+        $this->assertEquals(0, $shopProduct->fresh()->status);
     }
 
-    public function test_channel_shop_delete_is_blocked_when_order_history_exists()
+    public function test_channel_deletion_checks_all_direct_and_listing_orders_including_legacy_status()
     {
         list($vendor, $admin, $shop, $product, $shopProduct) = $this->createSetup();
 
@@ -619,6 +623,35 @@ class ChannelRoutesTest extends TestCase
             ->assertRedirect(route('channel.shop_list'));
 
         $this->assertDatabaseHas('shop_channels', ['id' => $shop->id]);
+        $item = OrdersProduct::where('order_id', $order->id)->sole();
+        $item->shop_channel_id = null;
+        $item->save();
+        $check = route('channel.shop.delete.check', $shop->id);
+        $this->getJson($check)->assertJsonPath('message', '아직 발주가 안 된 상품이 있습니다.');
+        $item->status_code = 'delivered';
+        $item->save();
+        $other = $item->replicate();
+        $other->shop_channel_id = $shop->id;
+        $other->shop_channel_product_id = null;
+        $other->status_code = 'paid';
+        $other->save();
+        $this->getJson($check)->assertJsonPath('message', '아직 발주가 안 된 상품이 있습니다.');
+        $other->status_code = 'cancelled';
+        $other->save();
+        $this->getJson($check)->assertJsonPath('message', '아직 주문확정이 안 된 주문건이 있습니다.');
+        foreach (['cancel_requested', 'return_requested', 'exchange_requested'] as $status) {
+            $item->status_code = $status;
+            $item->save();
+            $this->post(route('channel.shop.delete', $shop->id))->assertSessionHas('deletion_blocked');
+            $this->assertNotNull(ShopChannel::find($shop->id));
+        }
+        $shop->update(['status' => 0, 'closure_status' => 'approved']);
+        $item->status_code = 'returned';
+        $item->save();
+        $this->getJson($check)->assertJsonPath('message', null);
+        $this->post(route('channel.shop.delete', $shop->id))->assertSessionHas('success_message');
+        $this->assertSoftDeleted($shop);
+
     }
 
     public function test_channel_joint_purchase_management_is_scoped_to_current_vendor()

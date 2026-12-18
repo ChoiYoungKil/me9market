@@ -8,6 +8,7 @@
 @endphp
 
 @section('content')
+    @include('channel.sub01.delete_dialog')
     <div id="contents" class="channel-shop-list-page">
         <div class="row">
             <div class="box box1">
@@ -155,7 +156,7 @@
                                     @forelse($shops as $shop)
                                         <tr>
                                             <td class="t_c">{{ $shop->channel_code }}</td>
-                                            <td class="t_c">{{ $shop->status == 1 ? '운영' : '중지' }}</td>
+                                            <td class="t_c">{{ $shop->status == 1 ? '운영' : (['requested' => '승인 대기', 'approved' => '중지 승인', 'rejected' => '중지 반려'][$shop->closure_status] ?? '중지') }}</td>
                                             <td>
                                                 <div style="font-weight: bold; margin-bottom: 5px;">{{ $shop->channel_name }}
                                                 </div>
@@ -197,9 +198,11 @@
                                                     class="btn02 col7">관리</a>
                                                 @if(app(\App\Services\ShopChannelRuntime::class)->isChannelAvailable($shop)) <a href="{{ route('channel.shop.open', $shop->id) }}" target="_blank" rel="noopener"
                                                     class="btn02 col5">보기</a> @else <span>운영 중지</span> @endif
-                                                <form action="{{ route('channel.shop.delete', $shop->id) }}" method="POST">
+                                                <form action="{{ route('channel.shop.delete', $shop->id) }}" method="POST"
+                                                    data-check-deletion="{{ route('channel.shop.delete.check', $shop->id) }}"
+                                                    data-channel-name="{{ $shop->channel_name }}">
                                                     @csrf
-                                                    <button type="submit" class="btn02" onclick="return confirm('정말 삭제하시겠습니까?')"
+                                                    <button type="submit" class="btn02" disabled
                                                         style="border: none; cursor: pointer; padding: 0 10px;">삭제</button>
                                                 </form>
                                                 </div>

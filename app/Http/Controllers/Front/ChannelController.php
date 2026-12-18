@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
 use App\Models\Contact;
+use App\Models\OrdersProduct;
+use App\Models\ShopChannel;
+use App\Models\ShopChannelProduct;
 use App\Services\ChannelOrderMetrics;
 use App\Support\OrderItemStatus;
 
@@ -227,35 +230,64 @@ class ChannelController extends Controller
             ->with('success_message', 'Shop 채널 정보가 복사되었습니다. 설정을 확인한 후 운영 상태로 변경해 주세요.');
     }
 
-    public function deleteShop($id)
+    public function checkShopDeletion($id)
     {
-        $admin = \Illuminate\Support\Facades\Auth::guard('admin')->user();
-        if (!$admin) return redirect()->route('channel.login');
+        $shop = ShopChannel::where('vendor_id', Auth::guard('admin')->user()->vendor_id)->findOrFail($id);
 
-        $shop = \App\Models\ShopChannel::where('vendor_id', $admin->vendor_id)
-            ->where('id', $id)
-            ->firstOrFail();
+        return response()->json(['message' => $this->deletionBlocker($shop)])
+            ->header('Cache-Control', 'no-store');
+    }
 
-        $hasOrderItems = \App\Models\OrdersProduct::where('shop_channel_id', $shop->id)
-            ->orWhereIn('shop_channel_product_id', function ($query) use ($shop) {
-                $query->select('id')
-                    ->from('shop_channel_products')
-                    ->where('shop_channel_id', $shop->id);
-            })
-            ->exists();
+    private function deletionBlocker(ShopChannel $shop, bool $lock = false): ?string
+    {
+        $items = OrdersProduct::where('shop_channel_id', $shop->id)
+            ->orWhereIn('shop_channel_product_id', ShopChannelProduct::select('id')
+                ->where('shop_channel_id', $shop->id))
+            ->when($lock, fn ($query) => $query->lockForUpdate())
+            ->select(['status_code', 'item_status'])->cursor();
 
-        if ($hasOrderItems) {
-            return redirect()->route('channel.shop_list')
-                ->with('error_message', '주문 이력이 있는 Shop 채널은 삭제할 수 없습니다. 운영중지로 전환해 주세요.');
+        $message = null;
+        foreach ($items as $item) {
+            $status = $item->normalized_status;
+            if (in_array($status, [OrderItemStatus::CONFIRMED, OrderItemStatus::CANCELLED, OrderItemStatus::RETURNED], true)) {
+                continue;
+            }
+            if (in_array($status, [OrderItemStatus::PAID, OrderItemStatus::AWAITING_PAYMENT], true)) {
+                $message = '아직 발주가 안 된 상품이 있습니다.';
+                break;
+            }
+            if (in_array($status, [OrderItemStatus::READY_TO_SHIP, OrderItemStatus::SHIPPING, OrderItemStatus::DELIVERED], true)) {
+                $message = '아직 주문확정이 안 된 주문건이 있습니다.';
+            } else {
+                $message ??= '처리가 끝나지 않은 주문이 있습니다.';
+            }
         }
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($shop) {
-            \App\Models\ShopChannelNotice::where('shop_channel_id', $shop->id)->delete();
-            \App\Models\ShopChannelProduct::where('shop_channel_id', $shop->id)->delete();
-            $shop->delete();
-        });
+        if ($message) return $message;
+        if ((int) $shop->status === 1) return '운영 중인 채널입니다. 먼저 운영을 중지해 주세요.';
+        if ($shop->closure_status !== 'approved') return '전체관리자의 운영중지 승인이 필요합니다.';
 
-        return redirect()->route('channel.shop_list')->with('success_message', 'Shop 채널이 삭제되었습니다.');
+        return null;
+    }
+
+    public function deleteShop($id)
+    {
+        $vendorId = Auth::guard('admin')->user()->vendor_id;
+
+        return DB::transaction(function () use ($id, $vendorId) {
+            $shop = ShopChannel::where('vendor_id', $vendorId)->lockForUpdate()->findOrFail($id);
+            // Checkout locks these listings before creating order lines.
+            $listings = ShopChannelProduct::where('shop_channel_id', $shop->id);
+            (clone $listings)->lockForUpdate()->pluck('id');
+            if ($message = $this->deletionBlocker($shop, true)) {
+                return redirect()->route('channel.shop_list')->with('deletion_blocked', $message);
+            }
+
+            $listings->update(['status' => 0]);
+            $shop->delete();
+
+            return redirect()->route('channel.shop_list')->with('success_message', '채널이 삭제되었습니다.');
+        }, 3);
     }
 
     public function shopProduct01(Request $request)
@@ -1633,6 +1665,19 @@ class ChannelController extends Controller
         return $registration->document((int) Auth::guard('admin')->user()->vendor_id, $kind, $mode === 'download');
     }
 
+    private function channelPasswordGuard(): string
+    {
+        $admin = Auth::guard('admin')->user();
+        $member = Auth::guard('web')->user();
+        if ($admin->type === 'vendor' && $member && $member->vendor_id
+            && (int) $member->vendor_id === (int) $admin->vendor_id
+            && in_array($member->type, ['vendor', 'company'], true)) {
+            return 'web';
+        }
+
+        return 'admin';
+    }
+
     public function updatePassword(Request $request)
     {
         if ($request->ajax()) {
@@ -1647,16 +1692,14 @@ class ChannelController extends Controller
             }
 
             $data = $validator->validated();
-            $admin = \Illuminate\Support\Facades\Auth::guard('admin')->user();
-
-            // 2. Check current password
-            if (!\Illuminate\Support\Facades\Hash::check($data['current_password'], $admin->password)) {
+            $account = Auth::guard($this->channelPasswordGuard())->user();
+            if (!\Illuminate\Support\Facades\Hash::check($data['current_password'], $account->password)) {
                 return response()->json(['status' => 'error', 'message' => '현재 비밀번호가 일치하지 않습니다.']);
             }
-
-            \App\Models\Admin::where('id', $admin->id)->update([
-                'password' => \Illuminate\Support\Facades\Hash::make($data['new_password'])
-            ]);
+            if ($data['current_password'] === $data['new_password']) {
+                return response()->json(['status' => 'error', 'message' => '현재 비밀번호와 다른 비밀번호를 입력해 주세요.']);
+            }
+            $account->forceFill(['password' => \Illuminate\Support\Facades\Hash::make($data['new_password'])])->save();
 
             return response()->json(['status' => 'success', 'message' => '비밀번호가 성공적으로 변경되었습니다.']);
         }
@@ -1668,39 +1711,39 @@ class ChannelController extends Controller
             return redirect()->route('channel.login');
         }
 
+        $admin = Auth::guard('admin')->user();
         $data = $request->validate([
             'closure_memo' => 'nullable|string|max:255',
+            'current_password' => ['required', 'string', 'current_password:'.$this->channelPasswordGuard(), 'confirmed'],
+        ], [
+            'current_password.current_password' => '현재 비밀번호가 일치하지 않습니다.',
+            'current_password.confirmed' => '비밀번호 확인이 일치하지 않습니다.',
+            'current_password.required' => '현재 비밀번호를 입력해 주세요.',
         ]);
 
-        $admin = Auth::guard('admin')->user();
-        $vendorId = (int) ($admin->vendor_id ?? 0);
-        $channels = \App\Models\ShopChannel::where('vendor_id', $vendorId)->get();
-
-        if ($channels->isEmpty()) {
-            return redirect()->back()->with('error_message', '운영중지 요청할 Shop 채널이 없습니다.');
-        }
-
-        $activeChannels = $channels->where('status', 1);
-        if ($activeChannels->isNotEmpty()) {
-            return redirect()->back()->with('error_message', '운영 중인 Shop 채널이 있어 운영중지 요청을 접수할 수 없습니다. 먼저 판매 상태를 종료해 주세요.');
-        }
-
-        foreach ($channels as $channel) {
-            if ($channel->closure_status === 'approved') {
-                continue;
+        return DB::transaction(function () use ($admin, $data) {
+            $channels = ShopChannel::where('vendor_id', $admin->vendor_id)->orderBy('id')->lockForUpdate()->get();
+            if ($channels->contains('status', 1)) {
+                return back()->with('error_message', '운영 중인 Shop 채널이 있어 운영중지 요청을 접수할 수 없습니다. 먼저 판매 상태를 종료해 주세요.');
             }
 
-            $channel->forceFill([
-                'closure_status' => 'requested',
-                'closure_requested_at' => now(),
-                'closure_approved_at' => null,
-                'closure_rejected_at' => null,
-                'closure_reviewed_by' => null,
-                'closure_memo' => $data['closure_memo'] ?? null,
-            ])->save();
-        }
+            $targets = $channels->whereNotIn('closure_status', ['approved', 'requested']);
+            if ($targets->isEmpty()) {
+                return back()->with('error_message', '새로 운영중지 요청할 Shop 채널이 없습니다.');
+            }
+            foreach ($targets as $channel) {
+                $channel->forceFill([
+                    'closure_status' => 'requested',
+                    'closure_requested_at' => now(),
+                    'closure_approved_at' => null,
+                    'closure_rejected_at' => null,
+                    'closure_reviewed_by' => null,
+                    'closure_memo' => $data['closure_memo'] ?? null,
+                ])->save();
+            }
 
-        return redirect()->back()->with('success_message', 'Shop 채널 운영중지 요청이 접수되었습니다. 최고관리자 승인 후 고객의 Me9 포인트 전환이 가능합니다.');
+            return back()->with('success_message', '운영중지 요청이 접수되었습니다. 전체관리자 승인 후 채널 삭제와 고객의 Me9 포인트 전환이 가능합니다.');
+        });
     }
 
     public function requestPointPurchase(Request $request)

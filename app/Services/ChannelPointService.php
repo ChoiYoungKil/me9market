@@ -304,7 +304,7 @@ class ChannelPointService
             return false;
         }
 
-        return ShopChannel::where('vendor_id', $vendorId)
+        return ShopChannel::withTrashed()->where('vendor_id', $vendorId)
             ->where('closure_status', 'requested')
             ->exists();
     }
@@ -319,11 +319,11 @@ class ChannelPointService
             return true;
         }
 
-        return ShopChannel::where('vendor_id', $vendorId)->exists()
-            && ShopChannel::where('vendor_id', $vendorId)
+        return ShopChannel::withTrashed()->where('vendor_id', $vendorId)->exists()
+            && ShopChannel::withTrashed()->where('vendor_id', $vendorId)
                 ->where('closure_status', 'approved')
                 ->exists()
-            && ! ShopChannel::where('vendor_id', $vendorId)
+            && ! ShopChannel::withTrashed()->where('vendor_id', $vendorId)
                 ->whereNotIn('closure_status', ['approved'])
                 ->exists();
     }

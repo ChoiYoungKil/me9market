@@ -102,7 +102,7 @@ class AdminController extends Controller
         foreach ($counts as $code => $count) if (!isset($statusLabels[$code])) $statusLabels[$code] = $code;
         $workQueue = $vendorId === null ? [
             'seller' => User::whereIn('vendor_id', Vendor::whereNotNull('seller_requested_at')->whereNull('seller_approved_at')->select('id'))->count(),
-            'closures' => ShopChannel::where('closure_status','requested')->count(),
+            'closures' => ShopChannel::withTrashed()->where('closure_status','requested')->count(),
             'contacts' => \App\Models\Contact::where(fn($q)=>$q->whereNull('admin_reply')->orWhere('admin_reply',''))->count(),
         ] : [];
         return view('admin.dashboard', compact('counts', 'statusLabels', 'workQueue', 'totalItems', 'periodStart', 'periodEnd', 'topProducts', 'topCategories', 'recentOrders', 'recentPoints', 'charts'));

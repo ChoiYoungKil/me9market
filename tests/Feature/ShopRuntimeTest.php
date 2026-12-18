@@ -34,6 +34,154 @@ class ShopRuntimeTest extends TestCase
         config(['shop_channel.seed_demo_data' => false]);
     }
 
+    public function test_deleted_channel_points_remain_convertible_only_after_closure_approval(): void
+    {
+        [$vendor, $admin, $shop] = $this->createShopProduct('points-shop', 'POINTS', 'Points');
+        $user = User::factory()->create();
+        $point = \App\Models\PointTransaction::create([
+            'user_id' => $user->id, 'shop_channel_id' => $shop->id, 'type' => 'earn',
+            'points' => 1000, 'description' => '첫 방문 적립',
+        ]);
+        $shop->update(['status' => 0]);
+        $this->actingAs($admin, 'admin')->post(route('channel.shop.delete', $shop->id))->assertSessionHas('deletion_blocked');
+        $this->post(route('channel.operation_stop.request'), [
+            'current_password' => 'password', 'current_password_confirmation' => 'password',
+        ])->assertSessionHas('success_message');
+        $this->assertTrue(app(ChannelPointService::class)->hasPendingClosure($vendor->id));
+        $this->actingAs($user, 'web')->post(route('mypage.point.convert'), ['shop_channel_id' => $shop->id])
+            ->assertSessionHas('error_message');
+        $manager = $admin->replicate();
+        $manager->type = 'admin';
+        $manager->vendor_id = 0;
+        $manager->email = 'manager@example.test';
+        $manager->save();
+        $this->actingAs($manager, 'admin')->post(route('admin.shop_channel_closures.approve', $shop->id))
+            ->assertSessionHas('success_message');
+        $this->actingAs($admin, 'admin')->post(route('channel.shop.delete', $shop->id))->assertSessionHas('success_message');
+        $this->assertSoftDeleted($shop);
+        $this->assertTrue(app(ChannelPointService::class)->canRequestRefund($vendor->id));
+        $this->actingAs($user, 'web')->get(route('mypage.point.status'))->assertOk()->assertSee($shop->channel_name);
+        $this->post(route('mypage.point.convert'), ['shop_channel_id' => $shop->id])->assertSessionHasNoErrors();
+        $this->post(route('mypage.point.convert'), ['shop_channel_id' => $shop->id])->assertSessionHasErrors('shop_channel_id');
+        $this->assertEquals(1000, $point->newQuery()->where('user_id', $user->id)->whereNull('shop_channel_id')->sum('points'));
+    }
+
+    public function test_ten_channels_require_dispatch_and_buyer_confirmation_before_deletion(): void
+    {
+        Mail::fake();
+        [$vendor, $admin, $baseShop, $template] = $this->createShopProduct('base-store', 'BASE', 'Base');
+        $agent = Distributor::create([
+            'vendor_id' => $vendor->id, 'name' => '검수 발주', 'email' => 'agent@example.test',
+            'password' => bcrypt('example-only'), 'phone' => '01000000000', 'status' => 1,
+        ]);
+        $ajax = ['X-Requested-With' => 'XMLHttpRequest'];
+        $cases = [];
+        foreach (range(1, 10) as $n) {
+            $code = 'test-shop-'.$n;
+            $this->actingAs($admin, 'admin')->post(route('channel.shop_register.submit'), [
+                'channel_code' => $code, 'channel_name' => '검수 채널 '.$n, 'copyright' => '검수',
+                'keywords' => ['상품'], 'status' => 1, 'is_public' => 1, 'use_period_type' => 0,
+                'use_logo' => 0, 'use_banner' => 0, 'use_og' => 0, 'use_own_pg' => 0,
+                'use_admin' => 0, 'use_purchase_sms' => 0,
+            ])->assertSessionHasNoErrors()->assertRedirect(route('channel.shop_list'));
+            $shop = ShopChannel::where('channel_code', $code)->sole();
+            $product = $template->replicate();
+            $product->product_code = 'CHANNEL-'.$n;
+            $product->product_name = '검수 상품 '.$n;
+            $product->distributor_id = $agent->id;
+            $product->save();
+            $this->postJson(route('channel.product.own.store'), [
+                'shop_id' => $shop->id, 'product_id' => $product->id, 'selling_price' => 12000,
+            ], $ajax)->assertOk()->assertJson(['status' => true]);
+            $listing = ShopChannelProduct::where('shop_channel_id', $shop->id)->sole();
+            $user = User::factory()->create();
+            $this->actingAs($user, 'web')->withSession(['shop_channel_id' => $shop->id])
+                ->post(route('front.shop.cart.add'), ['shop_product_id' => $listing->id, 'qty' => 2])->assertRedirect();
+            $this->post(route('front.shop.order.checkout'), $this->checkoutPayload())
+                ->assertSessionHasNoErrors()->assertRedirect(route('front.shop.order.complete'));
+            $item = Order::where('user_id', $user->id)->sole()->orders_products()->sole();
+            $this->assertEquals($shop->id, $item->shop_channel_id);
+            $this->assertEquals($agent->id, $item->distributor_id);
+            $this->assertSame('paid', $item->status_code);
+            $cases[] = [$shop, $user, $item, $listing];
+        }
+
+        foreach ($cases as [$shop, $user, $item, $listing]) {
+            $delete = route('channel.shop.delete', $shop->id);
+            $check = route('channel.shop.delete.check', $shop->id);
+            $blocked = function (string $message) use ($admin, $check, $delete, $shop) {
+                $this->actingAs($admin, 'admin')->getJson($check)->assertOk()->assertJsonPath('message', $message);
+                $this->post($delete)->assertSessionHas('deletion_blocked', $message);
+                $this->assertNotNull(ShopChannel::find($shop->id));
+            };
+            $blocked('아직 발주가 안 된 상품이 있습니다.');
+            $payload = ['order_id' => $item->order_id, 'item_ids' => [$item->id]];
+            $this->postJson(route('channel.order.status.update'), $payload + ['status' => 'ready_to_ship'], $ajax)
+                ->assertOk()->assertJson(['status' => true]);
+            $waiting = '아직 주문확정이 안 된 주문건이 있습니다.';
+            $blocked($waiting);
+            $this->withSession(['distributor_id' => $agent->id])->post(route('distributor.order.update', $item->id), [
+                'receiver' => '검수회원', 'zipcode' => '04524', 'address' => '서울 중구 세종대로 110',
+                'city' => '서울', 'state' => '서울', 'courier' => '자체배송',
+                'tracking_no' => '20261218'.$item->id, 'status_code' => 'shipping',
+            ])->assertRedirect(route('distributor.order.details', $item->id));
+            $this->assertSame('shipping', $item->fresh()->status_code);
+            $blocked($waiting);
+            $this->postJson(route('channel.order.status.update'), $payload + ['status' => 'delivered'], $ajax)
+                ->assertOk()->assertJson(['status' => true]);
+            $blocked($waiting);
+            $this->actingAs($user, 'web')->withSession(['shop_channel_id' => $shop->id])
+                ->post(route('front.shop.order.item.status', $item->id), ['action' => 'confirm'])->assertRedirect();
+            $this->assertSame('confirmed', $item->fresh()->status_code);
+            $blocked('운영 중인 채널입니다. 먼저 운영을 중지해 주세요.');
+            $this->post(route('channel.info_update.submit', $shop->id), [
+                'channel_name' => $shop->channel_name, 'copyright' => '검수', 'keywords' => ['상품'],
+                'status' => 0, 'is_public' => 1, 'use_period_type' => 0, 'use_logo' => 0,
+                'use_banner' => 0, 'use_og' => 0, 'use_own_pg' => 0, 'use_admin' => 0, 'use_purchase_sms' => 0,
+            ])->assertSessionHasNoErrors();
+            $this->assertEquals(0, $shop->fresh()->status);
+        }
+
+        $stop = route('channel.operation_stop.request');
+        $credentials = ['current_password' => 'password', 'current_password_confirmation' => 'password'];
+        $this->post($stop, $credentials)->assertSessionHas('error_message');
+        $this->assertSame(0, ShopChannel::where('closure_status', 'requested')->count());
+        $baseShop->update(['status' => 0]);
+        $this->post($stop, ['current_password' => 'wrong', 'current_password_confirmation' => 'wrong'])
+            ->assertSessionHasErrors('current_password');
+        $this->post($stop, ['current_password_confirmation' => 'wrong'] + $credentials)->assertSessionHasErrors('current_password');
+        $owner = User::factory()->create(['type' => 'company', 'vendor_id' => $vendor->id, 'password' => bcrypt('OwnerPassword123')]);
+        $this->actingAs($owner, 'web')->actingAs($admin, 'admin');
+        $this->post($stop, $credentials)->assertSessionHasErrors('current_password');
+        $credentials = ['current_password' => 'OwnerPassword123', 'current_password_confirmation' => 'OwnerPassword123'];
+        $this->post($stop, $credentials)->assertSessionHas('success_message');
+        $this->post($stop, $credentials)->assertSessionHas('error_message');
+        $manager = $admin->replicate();
+        $manager->type = 'admin';
+        $manager->vendor_id = 0;
+        $manager->email = 'reviewer@example.test';
+        $manager->save();
+        foreach ($cases as [$shop, $user, $item, $listing]) {
+            $delete = route('channel.shop.delete', $shop->id);
+            $check = route('channel.shop.delete.check', $shop->id);
+            $approve = route('admin.shop_channel_closures.approve', $shop->id);
+            $this->assertSame('requested', $shop->fresh()->closure_status);
+            $this->actingAs($admin, 'admin')->post($delete)->assertSessionHas('deletion_blocked');
+            $this->actingAs($manager, 'admin')->post($approve)->assertSessionHas('success_message');
+            $this->post($approve)->assertSessionHas('error_message');
+            $this->assertSame('approved', $shop->fresh()->closure_status);
+            $this->actingAs($admin, 'admin')->getJson($check)->assertOk()->assertJsonPath('message', null);
+            $this->post($delete)->assertSessionHas('success_message');
+            $this->assertSoftDeleted($shop);
+            $this->assertNull(ShopChannel::find($shop->id));
+            $this->assertEquals(0, $listing->fresh()->status);
+            $this->assertSame($shop->channel_name, $item->fresh()->shopChannel->channel_name);
+            $this->post($delete)->assertNotFound();
+            $this->assertNotNull(ShopChannel::find($baseShop->id));
+        }
+        $this->assertCount(10, app(SettlementCalculator::class)->items(now()->format('Y-m'), $vendor->id));
+    }
+
     public function test_channel_inquiry_without_a_recorded_date_is_readable(): void
     {
         [$vendor, $admin, $shop, $product] = $this->createShopProduct('undated', 'UNDATED', 'Undated');

@@ -7,6 +7,7 @@ use App\Models\ShopChannel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\DB;
 
 class ShopChannelClosureController extends Controller
 {
@@ -17,7 +18,7 @@ class ShopChannelClosureController extends Controller
         $status = $request->query('status', 'requested');
         $keyword = trim((string) $request->query('keyword', ''));
 
-        $channels = ShopChannel::with('vendor')
+        $channels = ShopChannel::withTrashed()->with('vendor')
             ->when($status !== 'all', fn ($query) => $query->where('closure_status', $status))
             ->when($keyword !== '', function ($query) use ($keyword) {
                 $query->where(function ($inner) use ($keyword) {
@@ -36,35 +37,37 @@ class ShopChannelClosureController extends Controller
 
     public function approve($id)
     {
-        $channel = ShopChannel::findOrFail($id);
-
-        $channel->forceFill([
-            'status' => 0,
-            'closure_status' => 'approved',
-            'closure_approved_at' => now(),
-            'closure_rejected_at' => null,
-            'closure_reviewed_by' => Auth::guard('admin')->id(),
-        ])->save();
-
-        return back()->with('success_message', 'Shop 채널 운영중지 요청을 승인했습니다.');
+        return $this->review($id, true);
     }
 
     public function reject(Request $request, $id)
     {
-        $data = $request->validate([
-            'closure_memo' => 'nullable|string|max:255',
-        ]);
+        $data = $request->validate(['closure_memo' => 'nullable|string|max:255']);
 
-        $channel = ShopChannel::findOrFail($id);
+        return $this->review($id, false, $data['closure_memo'] ?? null);
+    }
 
-        $channel->forceFill([
-            'closure_status' => 'rejected',
-            'closure_rejected_at' => now(),
-            'closure_approved_at' => null,
-            'closure_reviewed_by' => Auth::guard('admin')->id(),
-            'closure_memo' => $data['closure_memo'] ?? $channel->closure_memo,
-        ])->save();
+    private function review($id, bool $approve, ?string $memo = null)
+    {
+        return DB::transaction(function () use ($id, $approve, $memo) {
+            $vendorId = ShopChannel::findOrFail($id)->vendor_id;
+            $channels = ShopChannel::where('vendor_id', $vendorId)->orderBy('id')->lockForUpdate()->get();
+            $channel = $channels->find($id);
+            if (! $channel || $channel->closure_status !== 'requested') {
+                return back()->with('error_message', '승인 대기 중인 요청만 처리할 수 있습니다.');
+            }
+            if ($approve && $channels->contains('status', 1)) {
+                return back()->with('error_message', '운영 중인 Shop 채널이 있어 승인할 수 없습니다.');
+            }
+            $channel->forceFill([
+                'closure_status' => $approve ? 'approved' : 'rejected',
+                'closure_approved_at' => $approve ? now() : null,
+                'closure_rejected_at' => $approve ? null : now(),
+                'closure_reviewed_by' => Auth::guard('admin')->id(),
+                'closure_memo' => $memo ?? $channel->closure_memo,
+            ])->save();
 
-        return back()->with('success_message', 'Shop 채널 운영중지 요청을 반려했습니다.');
+            return back()->with('success_message', $approve ? 'Shop 채널 운영중지 요청을 승인했습니다.' : 'Shop 채널 운영중지 요청을 반려했습니다.');
+        });
     }
 }

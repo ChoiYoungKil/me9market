@@ -104,7 +104,7 @@ class OrdersProduct extends Model
 
     public function shopChannel()
     {
-        return $this->belongsTo(ShopChannel::class, 'shop_channel_id');
+        return $this->belongsTo(ShopChannel::class, 'shop_channel_id')->withTrashed();
     }
 
     public function vendor()
