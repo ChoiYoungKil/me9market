@@ -1399,9 +1399,32 @@ class ShopRuntimeTest extends TestCase
         $this->assertSame(2, \App\Models\PointTransaction::where('type', 'refund')->count());
     }
 
+    public function test_confirmation_is_available_after_delivery_and_other_role_cannot_repeat_it(): void
+    {
+        [, $admin, , , , $user, $order] = $this->checkoutWithPoints();
+        $item = $order->orders_products()->sole();
+        $item->setStatus(OrderItemStatus::SHIPPING);
+        $item->save();
+        $this->actingAs($user, 'web')->get('/mypage/order/list?status=shipping')
+            ->assertOk()->assertSee($item->product_name)->assertDontSee('class="btn02 col2 js-confirm-popup"', false);
+        $item->setStatus(OrderItemStatus::DELIVERED);
+        $item->save();
+        $this->get('/mypage/order/list?status=delivered')->assertOk()->assertSee('class="btn02 col2 js-confirm-popup"', false);
+        $this->postJson('/mypage/order/claim', ['type' => 'confirm', 'order_item_id' => $item->id])
+            ->assertOk()->assertJson(['success' => true]);
+        $confirmed = $item->fresh()->confirmed_at;
+        $this->assertNotNull($confirmed);
+        $this->actingAs($admin, 'admin')->postJson('/channel/order/status/update', [
+            'order_id' => $order->id, 'item_ids' => [$item->id], 'status' => 'confirmed',
+        ])->assertOk()->assertJson(['status' => true]);
+        $this->assertTrue($confirmed->equalTo($item->fresh()->confirmed_at));
+        $this->assertSame(0, \App\Models\OrdersLog::where('order_item_id', $item->id)->where('order_status', '구매확정')->count());
+        $this->assertSame(1, \App\Models\PointTransaction::where('reference_key', 'earn:'.$item->id)->count());
+    }
+
     public function test_repeated_confirmation_does_not_repeat_sms_or_rewards(): void
     {
-        [, $admin, $shop, , , , $order] = $this->checkoutWithPoints();
+        [, $admin, $shop, , , $user, $order] = $this->checkoutWithPoints();
         $shop->update(['use_purchase_sms' => true, 'purchase_sms_templates' => ['purchase_confirmed' => 'Confirmed']]);
         $item = $order->orders_products()->sole();
         $item->setStatus(OrderItemStatus::DELIVERED);
@@ -1411,6 +1434,9 @@ class ShopRuntimeTest extends TestCase
                 'order_id' => $order->id, 'item_ids' => [$item->id], 'status' => 'confirmed',
             ])->assertOk()->assertJson(['status' => true]);
         }
+        $this->actingAs($user, 'web')->postJson('/mypage/order/claim', ['type' => 'confirm', 'order_item_id' => $item->id])
+            ->assertUnprocessable();
+        $this->assertSame(1, \App\Models\OrdersLog::where('order_item_id', $item->id)->where('order_status', '구매확정')->count());
         $this->assertSame(1, \App\Models\ShopChannelSmsLog::where('template_type', 'purchase_confirmed')->count());
         $this->assertSame(1, \App\Models\PointTransaction::where('reference_key', 'earn:'.$item->id)->count());
     }

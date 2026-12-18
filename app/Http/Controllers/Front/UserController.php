@@ -1790,7 +1790,9 @@ class UserController extends Controller
                 } elseif (in_array($normalizedStatus, [OrderItemStatus::SHIPPING, OrderItemStatus::DELIVERED], true)) {
                     $buttons[] = 'return';
                     $buttons[] = 'exchange';
-                    $buttons[] = 'confirm';
+                    if (OrderItemStatus::customerActionAllowed('confirm', $normalizedStatus)) {
+                        $buttons[] = 'confirm';
+                    }
                 } elseif ($normalizedStatus === OrderItemStatus::CONFIRMED) {
                     $buttons[] = 'review';
                 }

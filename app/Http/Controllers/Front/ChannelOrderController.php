@@ -87,6 +87,9 @@ class ChannelOrderController extends Controller
                 }
                 $changedItems = $items->filter(fn ($item) => $item->normalized_status !== $status);
                 foreach ($items as $item) {
+                    if ($status === OrderItemStatus::CONFIRMED && $item->normalized_status === $status) {
+                        continue;
+                    }
                     if ($status === OrderItemStatus::SHIPPING) {
                         $item->courier_name = $data['courier_name'];
                         $item->tracking_number = $data['tracking_number'];
