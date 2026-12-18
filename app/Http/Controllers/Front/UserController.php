@@ -784,61 +784,54 @@ class UserController extends Controller
 
     public function updateDelivery(Request $request)
     {
-        if ($request->isMethod('post')) {
-            $data = $request->all();
+        $data = $request->validate([
+            'id' => 'required|integer|min:1',
+            'name' => 'required|string|max:100',
+            'zipcode' => ['required', 'regex:/^[0-9]{5}$/'],
+            'address1' => 'required|string|max:255',
+            'address2' => 'required|string|max:255',
+            'is_default' => 'required|boolean',
+        ], ['id.*' => '수정할 배송지를 다시 선택해 주세요.']);
 
-            $rules = [
-                'name' => 'required|string|max:100',
-                'zipcode' => ['required','regex:/^[0-9]{5}$/'],
-                'address1' => 'required|string|max:255',
-                'address2' => 'required|string|max:255',
-                'is_default' => 'required|boolean',
-            ];
-
-            $validator = Validator::make($data, $rules);
-
-            if ($validator->fails()) {
-                return redirect()->back()->withErrors($validator)->withInput();
-            }
-
-            DB::transaction(function () use ($data) {
-            $user_id = Auth::id();
-            User::whereKey($user_id)->lockForUpdate()->firstOrFail();
-            $delivery = DeliveryAddress::where('id', $data['id'])->where('user_id', $user_id)->first();
-
+        $updated = DB::transaction(function () use ($data) {
+            $userId = Auth::id();
+            User::whereKey($userId)->lockForUpdate()->firstOrFail();
+            $delivery = DeliveryAddress::where('user_id', $userId)
+                ->whereKey($data['id'])->lockForUpdate()->first();
             if (! $delivery) {
-                abort(404, '배송지를 찾을 수 없습니다.');
+                return false;
             }
 
-            $is_default = (int) $data['is_default'];
-
-            // 추가 배송지를 기본으로 변경하는 경우
-            if ($is_default === 1 && $delivery->is_default != 1) {
-                DeliveryAddress::where('user_id', $user_id)->where('is_default', 1)->update(['is_default' => 0]);
+            $isDefault = (int) $data['is_default'];
+            if ($isDefault === 1 && ! $delivery->is_default) {
+                DeliveryAddress::where('user_id', $userId)->where('is_default', 1)->update(['is_default' => 0]);
             }
-
             $delivery->name = $data['name'];
             $delivery->pincode = $data['zipcode'];
             $delivery->address = $data['address1'];
             $delivery->city = $data['address2'];
-            $delivery->is_default = $is_default;
+            $delivery->is_default = $isDefault;
 
-            $delivery->save();
+            return $delivery->save();
+        });
 
-            });
-
-            return redirect()->back()->with('success_message', '배송지가 수정되었습니다.');
-        }
+        return $updated ? back()->with('success_message', '배송지가 수정되었습니다.') : $this->missingDelivery();
     }
 
     public function deleteDelivery(Request $request)
     {
-        if ($request->isMethod('post')) {
-            $data = $request->all();
-            DeliveryAddress::where('id', $data['id'])->where('user_id', Auth::id())->delete();
+        $data = $request->validate(['id' => 'required|integer|min:1'], [
+            'id.*' => '삭제할 배송지를 다시 선택해 주세요.',
+        ]);
+        $deleted = DeliveryAddress::where('user_id', Auth::id())->whereKey($data['id'])->delete();
 
-            return redirect()->back()->with('success_message', '배송지가 삭제되었습니다.');
-        }
+        return $deleted ? back()->with('success_message', '배송지가 삭제되었습니다.') : $this->missingDelivery();
+    }
+
+    private function missingDelivery()
+    {
+        return redirect()->route('mypage.delivery')
+            ->with('error_message', '이미 삭제되었거나 사용할 수 없는 배송지입니다. 목록을 다시 확인해 주세요.');
     }
 
     public function withdraw(\App\Services\MemberWithdrawal $withdrawal)

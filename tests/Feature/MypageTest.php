@@ -323,6 +323,27 @@ class MypageTest extends TestCase
         ]);
     }
 
+    public function test_delivery_changes_from_stale_tabs_do_not_report_success(): void
+    {
+        $owner = User::factory()->create();
+        $fields = ['name' => '배송지', 'zipcode' => '04524', 'address1' => '서울 중구 세종대로 110',
+            'address2' => '검수용', 'is_default' => '0'];
+        $this->actingAs($owner)->post('/mypage/delivery/add', $fields)->assertSessionHasNoErrors();
+        $id = DeliveryAddress::where('user_id', $owner->id)->sole()->id;
+        $this->actingAs(User::factory()->create())->post('/mypage/delivery/delete', ['id' => $id])
+            ->assertSessionHas('error_message')->assertSessionMissing('success_message');
+        $this->assertDatabaseHas('delivery_addresses', ['id' => $id, 'user_id' => $owner->id]);
+        $this->actingAs($owner)->post('/mypage/delivery/delete', ['id' => $id])
+            ->assertSessionHas('success_message');
+        foreach (['delete', 'update'] as $action) {
+            $this->post('/mypage/delivery/'.$action, ['id' => $id] + $fields)
+                ->assertRedirect(route('mypage.delivery'))->assertSessionHas('error_message')
+                ->assertSessionMissing('success_message');
+            $this->post('/mypage/delivery/'.$action, $fields)->assertSessionHasErrors('id');
+        }
+        $this->assertDatabaseMissing('delivery_addresses', ['id' => $id]);
+    }
+
     public function test_user_withdrawal_flow()
     {
         $user = User::factory()->create([
