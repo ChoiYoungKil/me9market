@@ -20,7 +20,7 @@
             <label class="channel-login-label" for="channel-login-password">비밀번호</label>
             <div class="channel-password"><input id="channel-login-password" type="password" name="password" placeholder="비밀번호를 입력해 주세요" autocomplete="current-password" maxlength="4096" required><button id="channel-password-toggle" type="button" aria-controls="channel-login-password" aria-pressed="false" aria-label="비밀번호 표시">표시</button></div>
             <label class="channel-remember" for="idSave"><input type="checkbox" id="idSave" name="remember_id" value="1" @checked($rememberId)><span>아이디 저장</span></label>
-            <button type="submit" class="channel-login-submit">LOGIN</button>
+            <button type="submit" class="channel-login-submit">로그인</button>
         </form>
         <nav class="channel-login-help" aria-label="계정 찾기"><a href="{{ route('front.member.find_id') }}">아이디 찾기</a><a href="{{ route('front.member.find_pw') }}">비밀번호 찾기</a></nav>
         <div class="channel-social" aria-label="간편회원 로그인">

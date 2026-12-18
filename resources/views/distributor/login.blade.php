@@ -3,6 +3,6 @@
 @include('distributor.partials.messages')
 <form method="post" action="{{ route('distributor.login.submit') }}">@csrf
 <label for="name">발주담당자 성명</label><input id="name" name="name" required maxlength="100" autocomplete="name" value="{{ old('name') }}">
-<label for="email">발주담당자 Email</label><input id="email" name="email" type="email" required maxlength="255" autocomplete="username" value="{{ old('email') }}">
+<label for="email">발주담당자 이메일</label><input id="email" name="email" type="email" required maxlength="255" autocomplete="username" value="{{ old('email') }}">
 <label for="password">비밀번호</label><input id="password" name="password" type="password" required maxlength="255" autocomplete="current-password">
 <button class="btn primary" type="submit">로그인</button></form></main></body></html>

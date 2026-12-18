@@ -172,3 +172,7 @@ body.portal-admin #contents.admin-workspace .admin-field input[type=file]{paddin
     .portal-admin #contents.admin-settings .admin-panel{padding:0 16px 18px}
     .portal-admin #container #contents :is(.admin-dashboard-heading nav,.page_info .dep){display:none}
 }
+.portal-admin #contents.admin-settings form input:not([type=file]) {
+    box-sizing:border-box; padding:10px 12px; border:1px solid #cdd6e5; border-radius:6px; background:white; font:inherit;
+}
+.portal-admin #contents.admin-settings form input:focus-visible {outline:2px solid #3658cc;outline-offset:2px}
