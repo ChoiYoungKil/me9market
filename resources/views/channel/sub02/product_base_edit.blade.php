@@ -729,6 +729,10 @@
                                                     <span id="product_main_preview" class="image-upload-preview" style="position:absolute; inset:0; background-size:cover; background-position:center; background-image:url({{ $imageUrl }});"></span>
                                                     <span class="image-upload-placeholder" style="{{ $mainImageName ? 'display:none;' : '' }} position:relative; z-index:1; width:34px; height:34px; line-height:31px; border-radius:50%; border:1px solid #b8bec9; color:#667085; font-size:28px; text-align:center; background:#fff;">+</span>
                                                 </label>
+                                                @if($mainImageName)
+                                                    <label><input type="checkbox" name="remove_main_image" value="1"> 대표 이미지 삭제</label>
+                                                    <p>저장 시 남은 첫 번째 추가 이미지가 대표가 됩니다.</p>
+                                                @endif
                                                 <p class="mt5" style="font-size: 12px; color: #888;">대표 이미지 박스를 클릭해 이미지를 등록합니다. jpg, png, webp, gif / 최대 5MB</p>
                                             </td>
                                         </tr>
@@ -741,6 +745,7 @@
                                                             $slotImage = $additionalImages->get($slot);
                                                             $slotImageUrl = $slotImage ? asset('front/images/product_images/small/' . $slotImage->image) : '';
                                                         @endphp
+                                                        <div>
                                                         <label for="additional_image_{{ $slot }}" class="image-upload-slot additional-image-slot {{ $slotImage ? 'has-image' : '' }}" data-slot="{{ $slot }}" data-existing="{{ $slotImage ? '1' : '0' }}" style="width:104px; height:104px; display:flex; align-items:center; justify-content:center; border:1px solid #d7dbe3; border-radius:6px; background:#f7f8fa; cursor:pointer; overflow:hidden; position:relative;">
                                                             <input type="hidden" name="slot_image_ids[{{ $slot }}]" value="{{ $slotImage->id ?? '' }}">
                                                             <input type="file" id="additional_image_{{ $slot }}" name="slot_images[{{ $slot }}]" accept="image/*" class="additional-image-input" data-slot="{{ $slot }}" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;">
@@ -748,6 +753,10 @@
                                                             <span class="image-upload-placeholder" style="{{ $slotImage ? 'display:none;' : '' }} position:relative; z-index:1; width:28px; height:28px; line-height:25px; border-radius:50%; border:1px solid #b8bec9; color:#667085; font-size:24px; text-align:center; background:#fff;">+</span>
                                                             <span style="position:absolute; left:6px; top:6px; z-index:2; min-width:20px; height:20px; line-height:20px; border-radius:10px; background:rgba(17,24,39,.78); color:#fff; font-size:11px; text-align:center;">{{ $slot + 1 }}</span>
                                                         </label>
+                                                        @if($slotImage)
+                                                            <label><input type="checkbox" name="remove_image_ids[]" value="{{ $slotImage->id }}"> 이미지 삭제</label>
+                                                        @endif
+                                                        </div>
                                                     @endfor
                                                 </div>
                                                 <div class="mt10" style="font-size:12px; color:#666;">
@@ -1271,6 +1280,7 @@
 
             var reader = new FileReader();
             reader.onload = function (event) {
+                if (mainInput.files[0] !== file) return;
                 mainPreview.style.backgroundImage = 'url("' + event.target.result + '")';
                 if (mainSlot) {
                     mainSlot.classList.add('has-image');
@@ -1340,6 +1350,7 @@
 
             var reader = new FileReader();
             reader.onload = function (event) {
+                if (input.files[0] !== file) return;
                 preview.style.backgroundImage = 'url("' + event.target.result + '")';
                 slot.classList.add('has-image');
                 if (placeholder) {
@@ -1351,6 +1362,37 @@
         });
     });
 
+    function bindRemoval(slot, input, remove) {
+        if (!slot || !input) return;
+        const preview = slot.querySelector('.image-upload-preview, .additional-image-preview');
+        const initial = preview.style.backgroundImage;
+        const existed = slot.classList.contains('has-image');
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.textContent = '선택 취소';
+        cancel.hidden = true;
+        slot.after(cancel);
+        function reset() {
+            input.value = '';
+            cancel.hidden = true;
+            const visible = existed && !remove?.checked;
+            slot.classList.toggle('has-image', visible);
+            preview.style.backgroundImage = visible ? initial : 'none';
+            slot.querySelector('.image-upload-placeholder').style.display = visible ? 'none' : '';
+            updateCounts();
+        }
+        remove?.addEventListener('change', reset);
+        cancel.addEventListener('click', reset);
+        input.addEventListener('change', function () {
+            if (!input.files.length) return reset();
+            if (remove) remove.checked = false;
+            cancel.hidden = false;
+        });
+    }
+    bindRemoval(mainSlot, mainInput, document.querySelector('[name="remove_main_image"]'));
+    additionalGrid.querySelectorAll('.additional-image-slot').forEach(slot => {
+        bindRemoval(slot, slot.querySelector('input[type=file]'), slot.parentElement.querySelector('input[type=checkbox]'));
+    });
     updateCounts();
 });
 </script>

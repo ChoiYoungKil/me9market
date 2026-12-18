@@ -1036,13 +1036,13 @@ class ChannelProductController extends Controller
             throw ValidationException::withMessages(['status' => '게시된 상품은 판매중지 예고일이 지난 후 중지할 수 있습니다.']);
         }
         \Illuminate\Support\Facades\DB::transaction(function () use ($product, $data, $admin, $request) {
-            $product->refresh();
+            $product = Product::whereKey($product->id)->where('vendor_id', $admin->vendor_id)->lockForUpdate()->firstOrFail();
             $this->fillBaseProduct($product, $data, $admin);
             $product->save();
             $this->syncProductOptions($product, $request);
+            $this->storeProductDetailAssets($product, $request);
+            $this->storeUploadedProductImages($product, $request);
         });
-        $this->storeProductDetailAssets($product, $request);
-        $this->storeUploadedProductImages($product, $request);
 
         return redirect()->route('channel.product_own')->with('success_message', '상품 정보가 성공적으로 수정되었습니다.');
     }
@@ -1111,6 +1111,9 @@ class ChannelProductController extends Controller
             'images.*' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
             'slot_image_ids' => 'nullable|array|max:20',
             'slot_image_ids.*' => 'nullable|integer|exists:products_images,id',
+            'remove_main_image' => 'nullable|boolean',
+            'remove_image_ids' => 'nullable|array|max:4',
+            'remove_image_ids.*' => ['integer', 'distinct', Rule::exists('products_images', 'id')->where('product_id', $productId)],
             'slot_images' => 'nullable|array|max:4',
             'slot_images.*' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
             'option_ids' => 'nullable|array|max:50',
@@ -1968,10 +1971,24 @@ class ChannelProductController extends Controller
 
     protected function storeUploadedProductImages(Product $product, Request $request): void
     {
+        $original = $product->product_image ?: $product->images()->orderBy('id')->value('image');
+        $remove = $request->input('remove_image_ids', []);
+        if ($remove) {
+            foreach ($product->images()->whereIn('id', $remove)->where('image', '!=', $original)->get() as $row) {
+                $row->delete();
+                $this->deleteProductImageFiles($row->image);
+            }
+        }
+        if ($request->boolean('remove_main_image') && !$request->hasFile('product_image') && $original) {
+            $product->images()->where('image', $original)->delete();
+            $product->product_image = $product->images()->where('status', 1)->orderBy('id')->value('image');
+            $product->save();
+            $this->deleteProductImageFiles($original);
+        }
         if ($request->hasFile('product_image') && $request->file('product_image')->isValid()) {
             $imageName = $this->saveProductImageFile($request->file('product_image'), 'main');
-            $mainRow=$product->images()->where('image',$product->product_image)->first()??$product->images()->orderBy('id')->first();
-            $oldName=$mainRow?->image;
+            $mainRow = $original ? $product->images()->where('image', $original)->first() : null;
+            $oldName = $original;
             $product->product_image=$imageName;$product->save();
             if($mainRow){$mainRow->image=$imageName;$mainRow->save();}else $this->createProductImageRow($product,$imageName);
             if($oldName)$this->deleteProductImageFiles($oldName);

@@ -223,7 +223,7 @@
                 <div class="pop_con" style="max-width:520px;">
                     <button type="button" class="close_btn close1" aria-label="QR 닫기">닫기</button>
                     <div class="conbx t_c" style="padding: 20px;">
-                        <img id="qr_zoom_img" src="" alt="확대 QR 코드" style="width:240px;max-width:100%;height:auto;display:block;margin:0 auto;">
+                        <img id="qr_zoom_img" alt="확대 QR 코드" style="width:240px;max-width:100%;height:auto;display:block;margin:0 auto;">
                     </div>
                 </div>
             </div>

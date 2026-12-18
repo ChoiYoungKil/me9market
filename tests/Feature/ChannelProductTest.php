@@ -562,6 +562,14 @@ class ChannelProductTest extends TestCase
             $this->assertSame(5,$product->images()->count());
             $this->post(route('channel.product.base.update',$product->id),$data+['product_image'=>$image()])->assertSessionHasNoErrors();
             $this->assertSame(5,$product->images()->count());
+            $product->refresh();
+            $files[] = $product->product_image;
+            $other = $product->images()->where('image', '!=', $product->product_image)->orderBy('id')->get();
+            $this->post(route('channel.product.base.update', $product->id), $data + [
+                'remove_main_image' => '1', 'remove_image_ids' => [$other[0]->id],
+            ])->assertSessionHasNoErrors();
+            $this->assertSame(3, $product->images()->count());
+            $this->assertSame($other[1]->image, $product->fresh()->product_image);
         } finally {
             foreach(array_unique(array_merge($files,$product->images()->pluck('image')->all())) as $file)
                 foreach(['large','medium','small'] as $size) @unlink(public_path('front/images/product_images/'.$size.'/'.$file));
