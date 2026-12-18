@@ -17,7 +17,7 @@
             <div class="box box1">
                 <div class="inner_bx">
                     <div id="board">
-                        <form action="{{ route('cs.contact') }}" method="POST">
+                        <form action="{{ route('cs.contact') }}" method="POST" onsubmit="submitContactForm(event)">
                             @csrf
                             <div class="write01">
                                 <div class="f_bx">
@@ -39,9 +39,9 @@
                                                     <option value="031">031</option>
                                                 </select>
                                                 <span>-</span>
-                                                <input type="text" name="manager_tel_2" required maxlength="4">
+                                                <input type="text" name="manager_tel_2" inputmode="numeric" required maxlength="4">
                                                 <span>-</span>
-                                                <input type="text" name="manager_tel_3" required maxlength="4">
+                                                <input type="text" name="manager_tel_3" inputmode="numeric" required maxlength="4">
                                             </div>
                                         </div>
                                         <div class="f_w">
@@ -62,7 +62,7 @@
                                     <div class="f_inner">
                                         <div class="f_w">
                                             <div class="ttl">문의내용<span class="imp">필수</span></div>
-                                            <textarea name="message" required></textarea>
+                                            <textarea name="message" maxlength="3000" required></textarea>
                                         </div>
                                         <div class="f_w">
                                             <div class="ttl">스크립트 방지 태그<span class="imp">필수</span></div>
@@ -103,7 +103,7 @@
                                     </ul>
                                 </div>
                                 <div class="btm_btn">
-                                    <button type="button" onclick="submitContactForm(event)">문의하기</button>
+                                    <button type="submit">문의하기</button>
                                 </div>
                             </div>
                         </form>
@@ -152,13 +152,16 @@
 
         function submitContactForm(event) {
             event.preventDefault();
-            var form = $(event.target).closest('form')[0];
+            var form = event.currentTarget;
+            var submit = form.querySelector('button[type="submit"]');
+            if (submit.disabled) return;
             
             // HTML5 유효성 검사
             if (!form.reportValidity()) return;
 
             var formData = new FormData(form);
 
+            submit.disabled = true;
             axios.post(form.action, formData)
                 .then(function (response) {
                     // 성공 시
@@ -186,7 +189,8 @@
                     
                     $('#modalMessage').text(message); // 줄바꿈 처리를 위해 text 대신 html을 쓰거나 pre-wrap 스타일 적용 필요. 여기서는 간단히 text로.
                     $('#contactModal').fadeIn(300);
-                });
+                })
+                .finally(function () { submit.disabled = false; });
         }
     </script>
 @endpush

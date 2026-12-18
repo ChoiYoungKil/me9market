@@ -344,11 +344,8 @@ class UserController extends Controller
             $mobileWithDashes = substr($user->mobile, 0, 3).'-'.substr($user->mobile, 3, 4).'-'.substr($user->mobile, 7);
         }
 
-        // Fetch user's inquiries from contacts table (matching email or phone)
         $inquiries = Contact::where('user_id', $user->id)
-            ->orWhere(fn ($query) => $query->whereNull('user_id')->where('email', $user->email))
-            ->orderBy('id', 'desc')
-            ->get();
+            ->latest('id')->paginate(5, ['*'], 'inquiry_page')->fragment('my-inquiries');
 
         // Calculate counts for dashboard stats
         $ordersCount = DB::table('orders_products')->where('user_id', $user->id)->count();
@@ -432,7 +429,9 @@ class UserController extends Controller
         $order->load(['orders_products.product.category', 'orders_products.shopChannel', 'orders_products.vendor.vendorbusinessdetails', 'claims']);
         $payment = app(\App\Services\OrderInvoiceService::class)->data($order);
 
-        return view('front.mypage.order.view', compact('user', 'order') + ['paymentTotals' => $payment['totals']]);
+        $orderInquiries = Contact::where('user_id', $user->id)->where('order_id', $order->id)->latest('id')->get();
+
+        return view('front.mypage.order.view', compact('user', 'order', 'orderInquiries') + ['paymentTotals' => $payment['totals']]);
     }
 
     public function orderClaimSubmit(Request $request)

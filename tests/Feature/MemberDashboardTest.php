@@ -22,6 +22,19 @@ class MemberDashboardTest extends TestCase
         $this->actingAs($user)->get('/mypage/main')->assertOk()->assertSee('MY-INQUIRY')->assertDontSee('OTHER-PRIVATE-INQUIRY')->assertSee('최근 주문')->assertSee('방문한 채널')->assertSee('서브관리 채널목록');
     }
 
+    public function test_inquiry_history_paginates_and_never_links_guest_messages_by_email(): void
+    {
+        $user = User::factory()->create();
+        foreach (range(1, 7) as $number) {
+            Contact::create(['user_id' => $number === 7 ? null : $user->id, 'name' => $user->name,
+                'email' => $user->email, 'phone' => '01000000000', 'subject' => 'question-'.$number,
+                'message' => '문의', 'type' => 'partnership', 'status' => 'pending']);
+        }
+        $this->actingAs($user)->get('/mypage/main')->assertOk()
+            ->assertSee('question-6')->assertDontSee('question-7')->assertDontSee('question-1');
+        $this->get('/mypage/main?inquiry_page=2')->assertOk()->assertSee('question-1')->assertDontSee('question-7');
+    }
+
     public function test_shortcuts_persist_and_reject_external_or_unknown_links(): void
     {
         $user=User::factory()->create();

@@ -375,6 +375,7 @@
                         </div>
                     @endforeach
                 @endif
+                @include('partials.order-inquiries')
                 <div class="box"><a class="btn02" href="{{ route('mypage.order.list') }}">주문목록으로 돌아가기</a></div>
             </div>
         </div>

@@ -23,18 +23,24 @@ class CmsController extends Controller
             $rules = [
                 'company_name' => 'required|string|max:100',
                 'manager_name' => 'required|string|max:100',
-                'manager_tel_1' => 'required',
-                'manager_tel_2' => 'required',
-                'manager_tel_3' => 'required',
-                'manager_email_1' => 'required',
-                'manager_email_2' => 'required',
-                'message' => 'required',
-                'captcha' => 'required',
-                'agree_terms' => 'required',
-                'agree_privacy' => 'required',
+                'manager_tel_1' => 'required|in:010,02,031',
+                'manager_tel_2' => 'required|digits_between:3,4',
+                'manager_tel_3' => 'required|digits:4',
+                'manager_email_1' => 'required|string|max:64',
+                'manager_email_2' => 'required|string|max:189',
+                'message' => 'required|string|max:3000',
+                'captcha' => 'required|string',
+                'agree_terms' => 'required|accepted',
+                'agree_privacy' => 'required|accepted',
             ];
 
             $customMessages = [
+                'manager_tel_1.in' => '연락처 앞자리를 선택해 주세요.',
+                'manager_tel_2.digits_between' => '연락처 중간 번호는 숫자 3~4자리로 입력해 주세요.',
+                'manager_tel_3.digits' => '연락처 끝 번호는 숫자 4자리로 입력해 주세요.',
+                'message.max' => '문의 내용은 3,000자 이내로 입력해 주세요.',
+                'agree_terms.accepted' => '이용약관에 동의해 주세요.',
+                'agree_privacy.accepted' => '개인정보 수집 및 이용에 동의해 주세요.',
                 'company_name.required' => '회사명을 입력해주세요.',
                 'manager_name.required' => '담당자명/직책을 입력해주세요.',
                 'manager_tel_2.required' => '연락처를 입력해주세요.',
@@ -48,6 +54,13 @@ class CmsController extends Controller
             ];
 
             $validator = \Illuminate\Support\Facades\Validator::make($data, $rules, $customMessages);
+
+            $validator->after(function ($validator) use ($data) {
+                if ($validator->errors()->isEmpty()
+                    && ! filter_var($data['manager_email_1'].'@'.$data['manager_email_2'], FILTER_VALIDATE_EMAIL)) {
+                    $validator->errors()->add('manager_email_1', '이메일 주소를 확인해 주세요.');
+                }
+            });
 
             if ($validator->fails()) {
                 if ($request->ajax()) {

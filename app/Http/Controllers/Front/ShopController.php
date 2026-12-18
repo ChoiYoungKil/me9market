@@ -141,7 +141,12 @@ class ShopController extends Controller
             ->with(['claims', 'product.images', 'distributor', 'product.distributor', 'exchangeReplacement'])])->findOrFail($id);
         $order->orders_products->each(fn ($item) => $item->setAttribute('manual_return_address', $this->returnAddressFor($item)));
 
-        return view('front.shop.order_view', compact('shop', 'order'));
+        $orderInquiries = Contact::where('shop_channel_id', $shop->id)->where('order_id', $order->id)
+            ->when(auth()->check(), fn ($query) => $query->where('user_id', auth()->id()),
+                fn ($query) => $query->whereIn('id', session('shop_inquiry_ids', [])))
+            ->latest('id')->get();
+
+        return view('front.shop.order_view', compact('shop', 'order', 'orderInquiries'));
     }
 
     public function cart(Request $request, ShopChannelRuntime $runtime)

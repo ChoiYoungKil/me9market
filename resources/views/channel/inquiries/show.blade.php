@@ -56,7 +56,7 @@
                                     </tr>
                                     <tr>
                                         <th><span>주문번호</span></th>
-                                        <td colspan="3">{{ $inquiry->order_id ? 'Me9-' . str_pad($inquiry->order_id, 8, '0', STR_PAD_LEFT) : '-' }}</td>
+                                        <td colspan="3">{{ $inquiry->order_id ? 'Me9-Shop-' . str_pad($inquiry->order_id, 7, '0', STR_PAD_LEFT) : '-' }}</td>
                                     </tr>
                                     <tr>
                                         <th><span>상품명</span></th>

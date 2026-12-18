@@ -19,6 +19,7 @@
         </div></section>
         <section class="shop-section"><h2>결제 정보</h2>@include('front.shop.partials.payment_summary')</section>
         @include('front.shop.partials.fulfillment_details')
+        @include('partials.order-inquiries')
         <div class="shop-actions"><a class="shop-btn" href="{{ route('front.shop.order.details') }}">목록으로</a><a class="shop-btn primary" href="{{ route('shop.channel_main') }}">Shop 채널 바로가기</a></div>
     </div>
 </div></div>
