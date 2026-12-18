@@ -78,7 +78,7 @@
         const input='<input type="'+type+'" name="'+name+'" value="'+esc(value)+'" '+(required?'required':'')+' maxlength="'+(name.includes('address')?'1000':name.includes('mobile')?'30':'100')+'">';
         return '<label>'+label+(name.includes('address')?'<div class="order-inline">'+input+'<button type="button" data-order-postcode="'+name+'">우편번호 찾기</button></div>':input)+'</label>';
     }
-    function courierFields() { return '<div class="order-fields"><label>택배사<select name="courier_name" required><option value="">택배사 선택</option>'+['CJ대한통운','한진택배','롯데택배','우체국택배','로젠택배','직접배송'].map(c=>'<option>'+c+'</option>').join('')+'</select></label>'+field('tracking_number','송장번호')+'</div>'; }
+    function courierFields() { return '<div class="order-fields"><label>택배사<select name="courier_name" required><option value="">택배사 선택</option>'+['CJ대한통운','한진택배','롯데택배','우체국택배','로젠택배','경동택배','대신택배','자체배송','직접배송'].map(c=>'<option>'+c+'</option>').join('')+'</select></label>'+field('tracking_number','송장번호')+'</div>'; }
     function showAction(key) {
         action=key;appliedFee=0;error.textContent='';targetItems=selectedItems();
         let title='',html='';

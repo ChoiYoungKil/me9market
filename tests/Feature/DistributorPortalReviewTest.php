@@ -119,6 +119,8 @@ class DistributorPortalReviewTest extends TestCase
         $this->assertNull($sibling->fresh()->recipient_address);
         $this->assertSame('Corrected address', $i->fresh()->recipient_address);
         $this->get(route('distributor.order.details', $i->id))->assertOk()->assertSee('Room 100')->assertSee('Corrected');
+        $this->get(route('distributor.order.details', $i->id).'?edit=1')
+            ->assertOk()->assertSee('value="자체배송"', false)->assertSee('value="직접배송"', false);
         $this->postJson(route('distributor.order.update', $i->id), ['status_code' => 'shipping'])->assertUnprocessable();
         $this->post(route('distributor.order.update', $i->id), ['courier' => 'CJ', 'tracking_no' => '0000123', 'status_code' => 'shipping'])->assertSessionHasNoErrors();
         $this->post(route('distributor.order.update', $i->id), ['tracking_no' => '0000456', 'status_code' => 'shipping'])->assertSessionHasNoErrors();
