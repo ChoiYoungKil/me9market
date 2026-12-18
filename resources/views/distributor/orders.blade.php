@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ $completed ? '발주 완료' : '발주 대기' }} | Me9 Market</title><link rel="stylesheet" href="{{ asset('common/distributor.css') }}"><script defer src="{{ asset('common/distributor.js') }}"></script>    <link rel="stylesheet" href="{{ asset('common/empty-state.css').'?v='.filemtime(public_path('common/empty-state.css')) }}">
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ $completed ? '발주 완료' : '발주 대기' }} | Me9 Market</title><link rel="stylesheet" href="{{ asset('common/distributor.css') }}"><script defer src="{{ asset('common/distributor.js').'?v='.filemtime(public_path('common/distributor.js')) }}"></script>    <link rel="stylesheet" href="{{ asset('common/empty-state.css').'?v='.filemtime(public_path('common/empty-state.css')) }}">
 </head><body>
 @include('distributor.partials.header')
 <main class="portal-main"><p class="eyebrow">ORDER MANAGEMENT</p><h1>발주 관리</h1>
