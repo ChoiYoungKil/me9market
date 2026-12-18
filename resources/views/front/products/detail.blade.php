@@ -115,7 +115,7 @@
                         {{-- Determining If An Item Exists In The Session (using has() method): https://laravel.com/docs/9.x/session#determining-if-an-item-exists-in-the-session --}}
                         @if (Session::has('error_message')) <!-- Check AdminController.php, updateAdminPassword() method -->
                             <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                                <strong>Error:</strong> {{ Session::get('error_message') }}
+                                <strong>오류</strong> {{ Session::get('error_message') }}
                                 <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                                 <span aria-hidden="true">&times;</span>
                                 </button>
@@ -145,7 +145,7 @@
                             <div class="alert alert-success alert-dismissible fade show" role="alert">
 
                                 {{-- There are TWO ways to: Displaying Unescaped Data: https://laravel.com/docs/9.x/blade#displaying-unescaped-data --}}
-                                <strong>Success:</strong> @php echo Session::get('success_message') @endphp       {{-- Displaying Unescaped Data: https://laravel.com/docs/9.x/blade#displaying-unescaped-data --}}
+                                <strong>완료</strong> {{ Session::get('success_message') }}       {{-- Displaying Unescaped Data: https://laravel.com/docs/9.x/blade#displaying-unescaped-data --}}
 
                                 <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                                 <span aria-hidden="true">&times;</span>
@@ -413,13 +413,6 @@
                                             @endphp
 
                                             @foreach ($productFilters as $filter) {{-- 모든(활성/enabled) 필터 표시 --}}
-                                                @php
-                                                    // echo '<pre>', var_dump($product), '</pre>';
-                                                    // exit;
-                                                    // echo '<pre>', var_dump($filter), '</pre>';
-                                                    // exit;
-                                                // dd($filter);
-
                                                 @if (isset($productDetails['category_id'])) {{-- AJAX 호출에서 전달됨 (Admin/FilterController.php의 categoryFilters() 메소드를 통해), 또한 '제품 추가'가 아닌 '제품 편집'의 경우(Admin/ProductsController의 addEditProduct() 메소드) 위의 if 조건에서도 올 수 있음 --}}
                                                     @php
                                                         // dd($filter);
