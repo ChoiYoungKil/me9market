@@ -111,8 +111,10 @@ class ShopChannelAccessTest extends TestCase
         $old = $service->request($shop->channel_code, $access->phone);
         $old->update(['sent_at' => now()->subMinutes(2)]);
         $latest = $service->request($shop->channel_code, $access->phone);
+        $expiresAt = $latest->fresh()->expires_at;
         $service->verify($shop->channel_code, $access->phone, '123456');
         $this->assertNotNull($latest->fresh()->verified_at);
+        $this->assertTrue($expiresAt->equalTo($latest->fresh()->expires_at));
 
         $this->from(route('shop.gate'))->post(route('shop.gate.submit'), [
             'entry_code' => $shop->channel_code, 'phone' => $access->phone, 'otp' => '123456',

@@ -14,8 +14,9 @@ return new class extends Migration
             $table->string('phone_normalized', 20);
             $table->string('code_hash');
             $table->unsignedTinyInteger('attempts')->default(0);
-            $table->timestamp('expires_at');
-            $table->timestamp('sent_at');
+            // MySQL 5.7의 암묵적 첫 TIMESTAMP 자동 갱신과 두 번째 열의 영 날짜 기본값을 방지한다.
+            $table->timestamp('expires_at')->useCurrent();
+            $table->timestamp('sent_at')->useCurrent();
             $table->timestamp('verified_at')->nullable();
             $table->timestamps();
 

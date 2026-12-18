@@ -980,107 +980,32 @@ class UserController extends Controller
         }
     }
 
-    // 판매자 등록 페이지 렌더링
     public function vendorRegisterPage()
     {
-        return view('front.users.register_vendor');
+        if (Auth::guest()) {
+            redirect()->setIntendedUrl(route('front.member.register.step1'));
+
+            return redirect()->route('front.member.login')->with(
+                'success_message',
+                '판매자 등록은 회원 로그인 후 기본정보, 회원사 정보, 판매 권한 신청 순서로 진행합니다. 처음 방문하셨다면 회원가입을 선택해 주세요.'
+            );
+        }
+
+        return redirect()->route('front.member.register.step1');
     }
 
-    // 판매자 등록 로직
+    // 이전 등록 양식에서 전송한 요청도 현재 회원사 심사 절차로 안내한다.
     public function vendorRegister(Request $request)
     {
-        if ($request->ajax()) {
-            $data = $request->all();
-
-            // Validation
-            $validator = Validator::make($request->all(), [
-                'name' => 'required|string|max:100',
-                'mobile' => 'required|numeric|digits_between:10,15|unique:admins|unique:vendors',
-                'email' => 'required|email|max:150|unique:admins|unique:vendors',
-                'password' => 'required|min:6',
-                // 'shop_name' => 'required|string|max:150', // These might be in Step 2 (Channel Portal) not here?
-                // 'shop_mobile' => 'required|numeric|digits_between:10,15',
-                // 'business_license_number' => 'required|string|max:150',
-                'accept' => 'required',
-            ], [
-                'accept.required' => 'Please accept our Terms & Conditions',
-                'email.unique' => 'Email already exists for a vendor account',
-                'mobile.unique' => 'Mobile number already exists',
-            ]);
-
-            if ($validator->passes()) {
-                DB::beginTransaction();
-
-                try {
-                    // 1. Create Vendor
-                    $vendor = new Vendor;
-                    $vendor->name = $data['name'];
-                    $vendor->mobile = $data['mobile'];
-                    $vendor->email = $data['email'];
-                    $vendor->status = 0; // Inactive until verified by Admin
-                    $vendor->confirm = 'Yes'; // Auto-confirm email for Development
-                    date_default_timezone_set('Asia/Seoul');
-                    $vendor->created_at = date('Y-m-d H:i:s');
-                    $vendor->updated_at = date('Y-m-d H:i:s');
-                    $vendor->save();
-
-                    $vendor_id = DB::getPdo()->lastInsertId();
-
-                    // 2. Create Vendor Business Details (Placeholder for now)
-                    // If the form doesn't have shop details yet, we create a placeholder or skip
-                    if (isset($data['shop_name'])) {
-                        DB::table('vendors_business_details')->insert([
-                            'vendor_id' => $vendor_id,
-                            'shop_name' => $data['shop_name'],
-                            'shop_mobile' => $data['shop_mobile'] ?? '',
-                            'business_license_number' => $data['business_license_number'] ?? '',
-                            'created_at' => date('Y-m-d H:i:s'),
-                            'updated_at' => date('Y-m-d H:i:s'),
-                        ]);
-                    }
-
-                    // 3. Admin 생성 (유형: Vendor)
-                    $admin = new Admin;
-                    $admin->type = 'vendor';
-                    $admin->vendor_id = $vendor_id;
-                    $admin->name = $data['name'];
-                    $admin->mobile = $data['mobile'];
-                    $admin->email = $data['email'];
-                    $admin->password = bcrypt($data['password']);
-                    $admin->status = 0; // Inactive
-                    $admin->confirm = 'Yes'; // Auto-confirm email
-                    $admin->created_at = date('Y-m-d H:i:s');
-                    $admin->updated_at = date('Y-m-d H:i:s');
-                    $admin->save();
-
-                    DB::commit();
-
-                    // 성공 응답 반환
-                    $redirectTo = route('channel.login');
-
-                    return response()->json([
-                        'type' => 'success',
-                        'url' => $redirectTo,
-                        'message' => 'Vendor account created successfully! Please login to complete your profile.',
-                    ]);
-
-                } catch (\Exception $e) {
-                    DB::rollback();
-
-                    return response()->json([
-                        'type' => 'error',
-                        // 'errors'  => ['error' => [$e->getMessage()]]
-                        'errors' => ['email' => ['Registration failed: '.$e->getMessage()]],
-                    ]);
-                }
-
-            } else {
-                return response()->json([
-                    'type' => 'error',
-                    'errors' => $validator->messages(),
-                ]);
-            }
+        if ($request->ajax() || $request->expectsJson()) {
+            return response()->json([
+                'type' => 'error',
+                'errors' => ['email' => ['판매자 등록 화면이 변경되었습니다. 새로고침 후 회원 계정으로 신청해 주세요.']],
+                'url' => route('front.seller.register'),
+            ], 422);
         }
+
+        return redirect()->route('front.seller.register');
     }
 
     // 사용자 로그인 (front/users/login_register.blade.php) AJAX 요청을 사용한 <form> 제출. front/js/custom.js 확인

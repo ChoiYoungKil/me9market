@@ -21,6 +21,27 @@ class MemberRegistrationWorkflowTest extends TestCase
         Storage::fake('local');
     }
 
+    public function test_seller_entry_uses_the_member_application_process(): void
+    {
+        $this->get('/seller/register')->assertRedirect(route('front.member.login'))
+            ->assertSessionHas('url.intended', route('front.member.register.step1'));
+        $this->get('/member/login')->assertSee('판매자 등록은 회원 로그인 후');
+        $this->actingAs(User::factory()->create())->get('/seller/register')
+            ->assertRedirect(route('front.member.register.step1'));
+        $this->get('/register/step1')->assertOk()->assertViewIs('front.member.register.step1');
+    }
+
+    public function test_old_seller_submission_cannot_create_a_separate_admin_account(): void
+    {
+        $this->postJson('/seller/register', [
+            'name' => '검수 판매자', 'mobile' => '01012341234', 'email' => 'seller@example.test',
+            'password' => 'ExampleOnly123!', 'accept' => '1',
+        ])->assertUnprocessable()->assertJsonPath('url', route('front.seller.register'));
+        $this->assertDatabaseMissing('admins', ['email' => 'seller@example.test']);
+        $this->assertDatabaseMissing('vendors', ['email' => 'seller@example.test']);
+        $this->post('/seller/register')->assertRedirect(route('front.seller.register'));
+    }
+
     private function profile(): array
     {
         return ['name'=>'검수 회원', 'gender'=>'Male', 'birth_date'=>'1990-01-01', 'mobile_1'=>'010', 'mobile_2'=>'0000', 'mobile_3'=>'2222',
