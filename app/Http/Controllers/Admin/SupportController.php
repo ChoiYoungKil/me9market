@@ -57,6 +57,9 @@ class SupportController extends Controller
     public function deleteNotice($id)
     {
         $notice = Notice::find($id);
+        if (! $notice) {
+            return redirect('admin/notices')->with('error_message', '이미 삭제되었거나 찾을 수 없는 공지사항입니다.');
+        }
         
         // 첨부파일 삭제
         if (!empty($notice->attachment) && file_exists(public_path('admin/attachments/notices/' . $notice->attachment))) {
@@ -70,7 +73,14 @@ class SupportController extends Controller
     public function deleteNoticeAttachment($id)
     {
         $notice = Notice::find($id);
-        
+        if (! $notice) {
+            return redirect('admin/notices')->with('error_message', '이미 삭제되었거나 찾을 수 없는 공지사항입니다.');
+        }
+
+        if (empty($notice->attachment)) {
+            return back()->with('error_message', '삭제할 첨부파일이 없습니다.');
+        }
+
         // 첨부파일 삭제
         if (!empty($notice->attachment) && file_exists(public_path('admin/attachments/notices/' . $notice->attachment))) {
             unlink(public_path('admin/attachments/notices/' . $notice->attachment));

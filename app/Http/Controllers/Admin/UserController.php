@@ -261,8 +261,10 @@ public function addEditUser(Request $request, $id = null)
     // 회원 삭제
     public function deleteUser($id)
     {
-        User::where('id', $id)->delete();
-        $message = "User has been deleted successfully!";
-        return redirect()->back()->with('success_message', $message);
+        if (! User::whereKey($id)->delete()) {
+            return redirect('admin/users')->with('error_message', '이미 삭제되었거나 찾을 수 없는 회원입니다.');
+        }
+
+        return back()->with('success_message', '회원이 삭제되었습니다.');
     }
 }

@@ -212,4 +212,40 @@ class CustomerCenterIntegrationTest extends TestCase
         $this->assertDatabaseMissing('faqs', ['id' => $faq->id]);
         $this->get('/faq')->assertOk()->assertDontSee('수정 후 노출 FAQ');
     }
+
+    public function test_admin_status_changes_and_stale_deletions(): void
+    {
+        $admin = $this->admin();
+        $user = User::factory()->create();
+        $this->actingAs($admin, 'admin');
+        $this->post('/admin/add-edit-notice', [
+            'title' => '검수 공지', 'content' => '고객센터 연동 확인', 'status' => 1,
+        ])->assertRedirect('admin/notices');
+        $notice = Notice::where('title', '검수 공지')->sole();
+        $this->post('/admin/add-edit-faq', [
+            'category' => '주문/배송', 'question' => '검수 질문', 'answer' => '검수 답변',
+            'order' => 1, 'status' => 1,
+        ])->assertRedirect('admin/faqs');
+        $faq = Faq::where('question', '검수 질문')->sole();
+        foreach (['notice' => $notice, 'faq' => $faq, 'user' => $user] as $kind => $record) {
+            $labels = $kind === 'notice' ? ['노출', '비노출'] : ['활성', '비활성'];
+            foreach ($labels as $expected => $label) {
+                $this->postJson("/admin/update-{$kind}-status", [
+                    $kind.'_id' => $record->id, 'status' => $label,
+                ], ['X-Requested-With' => 'XMLHttpRequest'])->assertOk();
+                $this->assertSame($expected, (int) $record->fresh()->status);
+            }
+        }
+        $this->get('/notice')->assertOk()->assertSee('검수 공지');
+        $this->get('/faq')->assertOk()->assertSee('검수 질문');
+        $this->post('/admin/delete-notice-attachment/'.$notice->id)
+            ->assertSessionHas('error_message', '삭제할 첨부파일이 없습니다.');
+        $this->post('/admin/delete-notice/'.$notice->id)->assertRedirect();
+        $this->assertModelMissing($notice);
+        $this->post('/admin/delete-notice/'.$notice->id)->assertRedirect('admin/notices')->assertSessionHas('error_message');
+        $this->post('/admin/delete-notice-attachment/'.$notice->id)->assertRedirect('admin/notices')->assertSessionHas('error_message');
+        $this->post('/admin/delete-user/'.$user->id)->assertSessionHas('success_message', '회원이 삭제되었습니다.');
+        $this->assertModelMissing($user);
+        $this->post('/admin/delete-user/'.$user->id)->assertRedirect('admin/users')->assertSessionHas('error_message');
+    }
 }
