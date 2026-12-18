@@ -143,3 +143,32 @@ body.portal-admin #contents.admin-workspace .dataTables_paginate .paginate_butto
 body.portal-admin #contents.admin-workspace .admin-field :is(input,select,textarea){font-weight:400}
 body.portal-admin #contents.admin-workspace input[type=file]::file-selector-button{box-sizing:border-box;height:32px;padding:4px 12px;margin-right:10px;border:1px solid #aebfea;border-radius:5px;background:#fff;color:#4b6cf7;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
 body.portal-admin #contents.admin-workspace .admin-field input[type=file]{padding:3px 5px}
+
+/* 목록, 대시보드, 회원 편집과 환경설정의 공통 제목 및 입력 영역 */
+.portal-admin #container #contents :is(.admin-dashboard-heading,.order-page-heading,.page_info:not(.type2)),
+.portal-admin #container #contents.admin-workspace > h1 {
+    min-height:76px; padding:20px 28px; justify-content:flex-start; text-align:left;
+    border:1px solid #e1e6ef; border-radius:12px; margin:0 0 20px;
+}
+.portal-admin #container #contents :is(.admin-dashboard-heading h1,.order-page-heading h1,.page_info .ttl),
+.portal-admin #container #contents.admin-workspace > h1 {
+    font-size:22px; font-weight:700; letter-spacing:-.04em; color:#1c2b45;
+}
+.portal-admin #container #contents .order-page-heading>div>p {display:none}
+.portal-admin #container #contents>.order-workspace {margin:0;width:100%;max-width:none}
+.portal-admin #contents.admin-workspace :is(.admin-panel,.order-panel,.admin-table-wrap) {border:1px solid #e1e6ef}
+.portal-admin #contents.admin-workspace :is(.admin-table,.order-table) tbody tr:hover td {background-color:#f4f7ff}
+.portal-admin #contents.admin-settings .admin-panel {padding:0 28px 24px}
+.admin-settings nav {display:flex; gap:24px; border-bottom:1px solid #dce2ed}
+.admin-settings nav a {font-size:15px; font-weight:600; padding:20px 4px 16px; color:#52617b; border-bottom:3px solid transparent}
+.admin-settings nav a[aria-current] {border-color:#3556da; color:#304fc9}
+.admin-settings form>div {display:grid; grid-template-columns:180px minmax(0,1fr); align-items:center; padding:18px 8px; border-bottom:1px solid #edf0f6; font-size:14px; overflow-wrap:anywhere}
+.admin-settings form>div>:is(label,span) {font-weight:600; color:#344665}
+.portal-admin #contents.admin-settings form input {width:100%;max-width:460px;min-height:42px}
+.admin-settings form p {margin-top:8px;color:#566680;font-size:13px}
+.admin-settings form footer {display:flex;justify-content:flex-end;gap:10px;padding-top:24px}
+@media(max-width:760px){
+    .admin-settings form>div{grid-template-columns:1fr;gap:8px;padding:16px 0}
+    .portal-admin #contents.admin-settings .admin-panel{padding:0 16px 18px}
+    .portal-admin #container #contents :is(.admin-dashboard-heading nav,.page_info .dep){display:none}
+}

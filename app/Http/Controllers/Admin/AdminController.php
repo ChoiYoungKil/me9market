@@ -251,6 +251,7 @@ class AdminController extends Controller
             // Customizing Laravel's Validation Error Messages: https://laravel.com/docs/9.x/validation#customizing-the-error-messages    // Customizing Validation Rules: https://laravel.com/docs/9.x/validation#custom-validation-rules
             $rules = [
                 'admin_name'   => 'required|regex:/^[\pL\s\-]+$/u', // only alphabetical characters and spaces
+                'admin_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
                 'admin_mobile' => ['required', 'regex:/^01[016789]-?[0-9]{3,4}-?[0-9]{4}$/'],
             ];
 
@@ -265,30 +266,12 @@ class AdminController extends Controller
 
 
 
-            // 관리자 사진 업로드 (Intervention 패키지 사용)
-            if ($request->hasFile('admin_image')) { 
-                $image_tmp = $request->file('admin_image');
-
-                if ($image_tmp->isValid()) {
-                    // 이미지 확장자 가져오기
-                    $extension = $image_tmp->getClientOriginalExtension();
-
-                    // 업로드된 이미지의 중복 방지를 위해 랜덤 이름 생성
-                    $imageName = rand(111, 99999) . '.' . $extension;
-
-                    // 'public' 폴더 내 업로드 경로 지정
-                    $imagePath = 'admin/images/photos/' . $imageName;
-
-                    // Intervention 패키지를 사용하여 이미지 업로드 및 저장
-                    Image::make($image_tmp)->save($imagePath); 
-                }
-
-            } else if (!empty($data['current_admin_image'])) { // 새 이미지를 업로드하지 않았지만 기존 이미지가 있는 경우
-                $imageName = $data['current_admin_image'];
-            } else { // 새 이미지를 업로드하지 않았고 기존 이미지도 없는 경우
-                $imageName = '';
+            $imageName = Auth::guard('admin')->user()->image;
+            if ($request->hasFile('admin_image')) {
+                $file = $request->file('admin_image');
+                $imageName = $file->hashName();
+                $file->move(public_path('admin/images/photos'), $imageName);
             }
-
 
             // 관리자 세부 정보 업데이트
             Admin::where('id', Auth::guard('admin')->user()->id)->update([ 

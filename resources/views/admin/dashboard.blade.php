@@ -7,7 +7,7 @@
 <div id="contents" class="commerce-dashboard">
     <header class="admin-dashboard-heading">
         <h1>대시보드</h1>
-        <nav aria-label="현재 위치"><span>HOME</span><span>전체관리자</span><strong>대시보드</strong></nav>
+        <nav aria-label="현재 위치"><span>홈</span><span>전체관리자</span><strong>대시보드</strong></nav>
     </header>
     <section class="admin-dashboard-status" aria-label="운영 현황">
         <div class="admin-dashboard-metric"><span>전체 주문상품</span><div><strong>{{ number_format($totalItems) }}</strong><small>건</small></div></div>

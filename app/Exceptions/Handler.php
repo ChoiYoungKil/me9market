@@ -57,9 +57,10 @@ class Handler extends ExceptionHandler
                 return null;
             }
 
-            if ($request->routeIs('logout')) {
-                if (! \Illuminate\Support\Facades\Auth::guard('web')->check()) {
-                    return redirect('/');
+            if ($request->routeIs('logout') || $request->is('admin/logout')) {
+                $adminLogout = $request->is('admin/logout');
+                if (! \Illuminate\Support\Facades\Auth::guard($adminLogout ? 'admin' : 'web')->check()) {
+                    return redirect($adminLogout ? '/admin/login' : '/');
                 }
 
                 // Only refresh a logout initiated from our own site. Never replay submitted fields.
@@ -69,7 +70,7 @@ class Handler extends ExceptionHandler
                     return null;
                 }
 
-                return response()->view('auth.retry-logout')
+                return response()->view('auth.retry-logout', compact('adminLogout'))
                     ->header('Cache-Control', 'no-store')
                     ->header('Content-Security-Policy', "frame-ancestors 'none'; form-action 'self'");
             }
