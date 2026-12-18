@@ -57,6 +57,15 @@ class Handler extends ExceptionHandler
                 return null;
             }
 
+            if ($request->routeIs('logout')) {
+                if (! \Illuminate\Support\Facades\Auth::guard('web')->check()) {
+                    return redirect('/');
+                }
+
+                // Require a new, deliberate POST when another tab rotated the token.
+                return response()->view('auth.confirm-logout')->header('Cache-Control', 'no-store');
+            }
+
             if ($request->routeIs('shop.login.submit', 'shop.gate.submit')
                 || ($request->routeIs('social.register') && $request->session()->get('social_signup.context') === 'shop')) {
                 $channel = $request->input('channel', $request->session()->get('shop_entry_channel_code'));

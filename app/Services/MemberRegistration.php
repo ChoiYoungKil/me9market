@@ -181,6 +181,24 @@ class MemberRegistration
         return $requesting;
     }
 
+    public function saveAdminDetails(Request $request, int $vendorId, array $fields, array &$newFiles): void
+    {
+        $business = VendorsBusinessDetail::where('vendor_id', $vendorId)->first() ?? new VendorsBusinessDetail;
+        $business->vendor_id = $vendorId;
+        foreach ($fields as $key => $value) {
+            $business->$key = $value;
+        }
+        $bank = [];
+        foreach (['bank_name' => 'bank_name', 'account_number' => 'bank_account_number', 'account_holder_name' => 'bank_account_holder_name'] as $key => $column) {
+            $bank[$key] = $business->$column = $request->input($key) ?? '';
+        }
+        foreach (['address_proof_image', 'bank_copy_image'] as $field) {
+            $this->upload($request, $business, $field, $newFiles);
+        }
+        $business->save();
+        $this->saveBank($vendorId, $bank);
+    }
+
     private function upload(Request $request, VendorsBusinessDetail $business, string $field, array &$newFiles): void
     {
         if ($request->hasFile($field)) {

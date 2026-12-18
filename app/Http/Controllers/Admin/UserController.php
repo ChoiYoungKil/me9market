@@ -147,6 +147,9 @@ public function addEditUser(Request $request, $id = null)
             'name' => 'required',
             'email' => 'required|email|unique:users,email,' . $id,
             'username' => 'required|unique:users,username,' . $id,
+            'mobile_1' => 'required|numeric',
+            'address_proof_image' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
+            'bank_copy_image' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
             'mobile_2' => 'required|numeric',
             'mobile_3' => 'required|numeric',
         ];
@@ -192,6 +195,7 @@ public function addEditUser(Request $request, $id = null)
         
         // Handle Company/Vendor details (Step 2 & 3)
         if ($user->type == 'company' || $user->type == 'vendor') {
+            $newFiles = [];
             \Illuminate\Support\Facades\DB::beginTransaction();
             try {
                 // First save user to get ID if new
@@ -200,6 +204,7 @@ public function addEditUser(Request $request, $id = null)
                 // 1. Ensure Vendor record exists (or update)
                 if (!$user->vendor_id) {
                     $vendor = new \App\Models\Vendor;
+                    $vendor->confirm = 'No';
                     $vendor->name = $user->name;
                     $vendor->mobile = $user->mobile;
                     $vendor->email = $user->email;
@@ -232,37 +237,16 @@ public function addEditUser(Request $request, $id = null)
                     'shop_address_detail' => $data['shop_address2'] ?? '',
                 ];
 
-                if ($request->hasFile('address_proof_image')) {
-                    $img = $request->file('address_proof_image');
-                    if ($img->isValid()) {
-                        $imgName = 'license_' . rand(111, 99999) . '.' . $img->getClientOriginalExtension();
-                        $img->move('front/images/bank_copies/', $imgName);
-                        $businessData['address_proof_image'] = $imgName;
-                    }
-                }
-                \App\Models\VendorsBusinessDetail::updateOrCreate(['vendor_id' => $vendor_id], $businessData);
-
-                // 3. Bank Details
-                $bankData = [
-                    'bank_name' => $data['bank_name'] ?? '',
-                    'account_number' => $data['account_number'] ?? '',
-                    'account_holder_name' => $data['account_holder_name'] ?? '',
-                ];
-
-                if ($request->hasFile('bank_copy_image')) {
-                    $img = $request->file('bank_copy_image');
-                    if ($img->isValid()) {
-                        $imgName = 'bankbook_' . rand(111, 99999) . '.' . $img->getClientOriginalExtension();
-                        $img->move('front/images/bank_copies/', $imgName);
-                        $bankData['bank_copy_image'] = $imgName;
-                    }
-                }
-                \App\Models\VendorsBankDetail::updateOrCreate(['vendor_id' => $vendor_id], $bankData);
-
+                app(\App\Services\MemberRegistration::class)->saveAdminDetails(
+                    $request, $vendor_id, $businessData, $newFiles
+                );
                 \Illuminate\Support\Facades\DB::commit();
-            } catch (\Exception $e) {
-                \Illuminate\Support\Facades\DB::rollback();
-                return redirect()->back()->with('error_message', '회원사 정보 처리 중 오류 발생: ' . $e->getMessage());
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\DB::rollBack();
+                \Illuminate\Support\Facades\Storage::disk('local')->delete($newFiles);
+                report($e);
+                return redirect()->back()->withInput($request->except('password', 'password_confirmation'))
+                    ->with('error_message', '회원사 정보를 저장하지 못했습니다. 입력 내용을 확인해 주세요.');
             }
         } else {
             $user->save();

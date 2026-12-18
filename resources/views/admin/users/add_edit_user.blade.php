@@ -227,6 +227,9 @@
                                             <!-- 회원사 정보 (Step 2) -->
                                             <div class="f_w mt40">
                                                 <div class="f_ttl">회원사 정보</div>
+                                                @unless($vendorDetails?->company_terms_accepted_at)
+                                                    <p>채널관리자 이용을 위해 회원 본인이 로그인 후 회원사 가입 2단계에서 약관에 동의하고 정보를 저장해야 합니다.</p>
+                                                @endunless
                                                 <div class="tb01 type2">
                                                     <table class="two">
                                                         <tbody class="textL">
@@ -342,7 +345,7 @@
                                                                                 $banks = ['국민은행', '신한은행', '우리은행', '하나은행', '농협은행', 'IBK기업은행', '수협은행', 'SC제일은행', '씨티은행', '대구은행', '부산은행', '광주은행', '제주은행', '전북은행', '경남은행', '새마을금고', '신협', '우체국', '케이뱅크', '카카오뱅크', '토스뱅크'];
                                                                                 $currentBank = $businessDetails->bank_name ?? ($bankDetails->bank_name ?? ''); // Handle both naming conventions
                                                                             @endphp
-                                                                            @php($currentBank = old('bank_name', $bankDetails->bank_name ?? ''))
+                                                                            @php($currentBank = old('bank_name', $bankDetails->bank_name ?? $currentBank))
                                                                             @if($currentBank && !in_array($currentBank,$banks,true))<option value="{{ $currentBank }}" selected>{{ $currentBank }}</option>
                                                                             @endif
                                                                             @foreach($banks as $bank)
@@ -350,9 +353,9 @@
                                                                             @endforeach
                                                                         </select>
                                                                         <input type="text" name="account_number" class="w300" placeholder="계좌번호 (‘-’없이 숫자만 입력)"
-                                                                            value="{{ $businessDetails->bank_account_number ?? ($bankDetails->bank_account_number ?? '') }}">
+                                                                            value="{{ $businessDetails->bank_account_number ?? ($bankDetails->account_number ?? '') }}">
                                                                         <input type="text" name="account_holder_name" class="w150" placeholder="예금주"
-                                                                            value="{{ $businessDetails->bank_account_holder_name ?? ($bankDetails->bank_account_holder_name ?? '') }}">
+                                                                            value="{{ $businessDetails->bank_account_holder_name ?? ($bankDetails->account_holder_name ?? '') }}">
                                                                     </div>
                                                                 </td>
                                                             </tr>
