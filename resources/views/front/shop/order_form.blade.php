@@ -1,6 +1,6 @@
 @extends('layouts.shop')
 @section('content')
-@php($freeReview = app(\App\Services\ShopChannelRuntime::class)->isFreeReview())
+@php $freeReview = app(\App\Services\ShopChannelRuntime::class)->isFreeReview(); @endphp
 <div id="contents"><div id="join" class="order_form">
     <div class="top_v"><h1 class="title">주문서 작성</h1></div>
     <div class="shop-inner">
