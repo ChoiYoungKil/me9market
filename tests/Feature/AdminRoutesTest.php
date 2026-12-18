@@ -342,7 +342,7 @@ class AdminRoutesTest extends TestCase
             'order_manager_enabled' => true,
         ]);
 
-        OrdersProduct::create([
+        $assigned = OrdersProduct::create([
             'order_id' => $order->id,
             'user_id' => $user->id,
             'vendor_id' => $vendor->id,
@@ -366,7 +366,9 @@ class AdminRoutesTest extends TestCase
             'distributor_email' => 'distributor-updated@example.com',
         ])->get(route('distributor.orders.pending'))
             ->assertStatus(200)
-            ->assertSee('Distributor Linked Product');
+            ->assertDontSee('Distributor Linked Product');
+        app(\App\Services\OrderFulfillmentService::class)->change($assigned, OrderItemStatus::READY_TO_SHIP);
+        $this->get(route('distributor.orders.pending'))->assertOk()->assertSee('Distributor Linked Product');
 
         $this->actingAs($admin, 'admin')
             ->post("/admin/order-managers/{$manager->id}/portal", ['destination' => 'completed'])

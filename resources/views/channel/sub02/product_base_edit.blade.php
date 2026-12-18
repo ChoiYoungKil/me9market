@@ -11,7 +11,7 @@
     $registeredImages = !$isCreate && $product->relationLoaded('images') ? $product->images : collect();
     $mainImage = $registeredImages->first();
     $mainImageName = $product->product_image ?: ($mainImage->image ?? null);
-    $imageUrl = $mainImageName ? asset('front/images/product_images/small/' . $mainImageName) : asset('channel_assets/images/sub/thum01.jpg');
+    $imageUrl = $mainImageName ? \App\Support\ProductMedia::url('front/images/product_images/small/' . $mainImageName) : asset('channel_assets/images/sub/thum01.jpg');
     $additionalImages = $registeredImages
         ->filter(fn ($image) => !empty($image->image) && $image->image !== $mainImageName)
         ->values();
@@ -743,7 +743,7 @@
                                                     @for($slot = 0; $slot < 4; $slot++)
                                                         @php
                                                             $slotImage = $additionalImages->get($slot);
-                                                            $slotImageUrl = $slotImage ? asset('front/images/product_images/small/' . $slotImage->image) : '';
+                                                            $slotImageUrl = $slotImage ? \App\Support\ProductMedia::url('front/images/product_images/small/' . $slotImage->image) : '';
                                                         @endphp
                                                         <div>
                                                         <label for="additional_image_{{ $slot }}" class="image-upload-slot additional-image-slot {{ $slotImage ? 'has-image' : '' }}" data-slot="{{ $slot }}" data-existing="{{ $slotImage ? '1' : '0' }}" style="width:104px; height:104px; display:flex; align-items:center; justify-content:center; border:1px solid #d7dbe3; border-radius:6px; background:#f7f8fa; cursor:pointer; overflow:hidden; position:relative;">

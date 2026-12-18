@@ -4,7 +4,7 @@
 <section><h3>메모</h3><p class="manager-memo">{{ $manager->memo ?: '등록된 메모가 없습니다.' }}</p></section>
 <section><h3>발주상품정보 ({{ number_format($products->total()) }})</h3><div class="manager-products">
 @forelse($products as $product)
-<div class="manager-product">@if($product->product_image && is_file(public_path('front/images/product_images/medium/'.basename($product->product_image))))<img src="{{ asset('front/images/product_images/medium/'.rawurlencode(basename($product->product_image))) }}" alt="{{ $product->product_name }}">@else<div class="manager-image-empty">이미지 없음</div>@endif<div><p>{{ $product->category_path }}</p><strong>{{ $product->product_name }}</strong><small>{{ $product->product_code }}</small></div></div>
+<div class="manager-product">@if($product->product_image && is_file(public_path('front/images/product_images/medium/'.basename($product->product_image))))<img src="{{ \App\Support\ProductMedia::url('front/images/product_images/medium/'.rawurlencode(basename($product->product_image))) }}" alt="{{ $product->product_name }}">@else<div class="manager-image-empty">이미지 없음</div>@endif<div><p>{{ $product->category_path }}</p><strong>{{ $product->product_name }}</strong><small>{{ $product->product_code }}</small></div></div>
 @empty<p class="manager-help">배정된 상품이 없습니다. 상품 등록·수정 화면에서 이 발주담당자를 선택하면 표시됩니다.</p>
 @endforelse
 </div><div data-manager-detail-pagination>{{ $products->links() }}</div></section>

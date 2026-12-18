@@ -2,7 +2,7 @@
 @foreach($order->orders_products as $item)
     @php
         $image=$item->product?->product_image ?: $item->product?->images->where('status', 1)->first()?->image;
-        $imageUrl=$image ? asset('front/images/product_images/small/'.$image) : asset('front/images/product_images/small/no-image.png');
+        $imageUrl=$image ? \App\Support\ProductMedia::url('front/images/product_images/small/'.$image) : asset('front/images/product_images/small/no-image.png');
         $claim=$item->claims->sortByDesc('id')->first();
     @endphp
     <article class="shop-fulfillment-item"><h3>{{ $item->product_name }} <span>{{ $item->status_label }}</span></h3>

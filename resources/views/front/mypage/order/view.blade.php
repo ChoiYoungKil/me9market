@@ -132,7 +132,7 @@
                                         <td class="info">
                                             <div class="con_w">
                                                 <div class="img_bx"
-                                                    style="background-image: url('{{ $item->product && !empty($item->product->product_image) ? asset('front/images/product_images/small/' . $item->product->product_image) : asset('front/images/product_images/small/no-image.png') }}'); background-size: cover; background-position: center; width: 70px; height: 70px; border: 1px solid #eee;">
+                                                    style="background-image: url('{{ $item->product && !empty($item->product->product_image) ? \App\Support\ProductMedia::url('front/images/product_images/small/' . $item->product->product_image) : asset('front/images/product_images/small/no-image.png') }}'); background-size: cover; background-position: center; width: 70px; height: 70px; border: 1px solid #eee;">
                                                 </div>
                                                 <div class="txt_w">
                                                     <div style="font-size: 11px; color: #888; margin-bottom: 3px;">{{ $shopName }}</div>
@@ -227,7 +227,7 @@
                                             <td class="info">
                                                 <div class="con_w">
                                                     <div class="img_bx"
-                                                        style="background-image: url('{{ $item->product && !empty($item->product->product_image) ? asset('front/images/product_images/small/' . $item->product->product_image) : asset('front/images/product_images/small/no-image.png') }}'); background-size: cover; background-position: center; width: 70px; height: 70px; border: 1px solid #eee;">
+                                                        style="background-image: url('{{ $item->product && !empty($item->product->product_image) ? \App\Support\ProductMedia::url('front/images/product_images/small/' . $item->product->product_image) : asset('front/images/product_images/small/no-image.png') }}'); background-size: cover; background-position: center; width: 70px; height: 70px; border: 1px solid #eee;">
                                                     </div>
                                                     <div class="txt_w">
                                                         <strong class="subject">{{ $item->product_name }}</strong>
@@ -283,7 +283,7 @@
                                             <td class="info">
                                                 <div class="con_w">
                                                     <div class="img_bx"
-                                                        style="background-image: url('{{ $item->product && !empty($item->product->product_image) ? asset('front/images/product_images/small/' . $item->product->product_image) : asset('front/images/product_images/small/no-image.png') }}'); background-size: cover; background-position: center; width: 70px; height: 70px; border: 1px solid #eee;">
+                                                        style="background-image: url('{{ $item->product && !empty($item->product->product_image) ? \App\Support\ProductMedia::url('front/images/product_images/small/' . $item->product->product_image) : asset('front/images/product_images/small/no-image.png') }}'); background-size: cover; background-position: center; width: 70px; height: 70px; border: 1px solid #eee;">
                                                     </div>
                                                     <div class="txt_w">
                                                         <strong class="subject">{{ $item->product_name }}</strong>
@@ -339,7 +339,7 @@
                                             <td class="info">
                                                 <div class="con_w">
                                                     <div class="img_bx"
-                                                        style="background-image: url('{{ $item->product && !empty($item->product->product_image) ? asset('front/images/product_images/small/' . $item->product->product_image) : asset('front/images/product_images/small/no-image.png') }}'); background-size: cover; background-position: center; width: 70px; height: 70px; border: 1px solid #eee;">
+                                                        style="background-image: url('{{ $item->product && !empty($item->product->product_image) ? \App\Support\ProductMedia::url('front/images/product_images/small/' . $item->product->product_image) : asset('front/images/product_images/small/no-image.png') }}'); background-size: cover; background-position: center; width: 70px; height: 70px; border: 1px solid #eee;">
                                                     </div>
                                                     <div class="txt_w">
                                                         @if($claim)

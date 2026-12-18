@@ -6,7 +6,7 @@
     $price = $shopProduct->selling_price ?: $shopProduct->product_price;
     if ($jointPurchase) $price = app(\App\Services\JointPurchasePricingService::class)->priceForQuantity($jointPurchase, max(1, (int)$jointPurchase->current_quantity))['unit_price'];
     $images = collect([$product->product_image])->merge($product->images->where('status', 1)->pluck('image'))->filter()->unique()->values();
-    $imageUrl = $images->first() ? asset('front/images/product_images/large/'.$images->first()) : asset('front/images/product_images/small/no-image.png');
+    $imageUrl = $images->first() ? \App\Support\ProductMedia::url('front/images/product_images/large/'.$images->first()) : asset('front/images/product_images/small/no-image.png');
     $minimumQuantity = $product->purchase_limit_enabled ? max(1, (int) $product->purchase_min_qty) : 1;
     $maximumQuantity = min($shopProduct->purchase_limit ?: 999, $shopProduct->stock ?? 999, $product->purchase_limit_enabled ? ($product->purchase_max_qty ?: 999) : 999);
     if ($product->stock_usage === 'used') $maximumQuantity = min($maximumQuantity, $product->attributes->where('status', 1)->sum('stock'));
@@ -15,7 +15,7 @@
 <div id="contents"><div class="product_details"><div class="shop-inner">
     <div class="top_bx">
         <div class="l_bx"><div class="img_bx"><div><img id="product-main-image" src="{{ $imageUrl }}" alt="{{ $product->product_name }}"></div></div>
-            <div class="shop-thumbnails">@foreach($images as $image)<button type="button" data-gallery-image="{{ asset('front/images/product_images/large/'.$image) }}" title="상품 이미지 {{ $loop->iteration }}"><img src="{{ asset('front/images/product_images/small/'.$image) }}" alt="상품 이미지 {{ $loop->iteration }}"></button>@endforeach</div>
+            <div class="shop-thumbnails">@foreach($images as $image)<button type="button" data-gallery-image="{{ \App\Support\ProductMedia::url('front/images/product_images/large/'.$image) }}" title="상품 이미지 {{ $loop->iteration }}"><img src="{{ \App\Support\ProductMedia::url('front/images/product_images/small/'.$image) }}" alt="상품 이미지 {{ $loop->iteration }}"></button>@endforeach</div>
         </div>
         <div class="r_bx"><div class="txt1">{{ $product->category_path }}<span>상품코드: {{ $product->product_code }}</span></div><h1 class="txt2">{{ $product->product_name }}</h1>
             @if($jointPurchase)<p class="shop-stock">{{ $jointPurchase->sale_name }} · {{ $jointPurchase->purchase_code }}</p><p>{{ $jointPurchase->start_date }} ~ {{ $jointPurchase->end_date }}</p>@endif

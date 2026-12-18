@@ -1,7 +1,7 @@
 @php
     $product = $shopProduct->product;
     $image = $product?->product_image ?: $product?->images->where('status', 1)->first()?->image;
-    $imageUrl = $image ? asset('front/images/product_images/small/'.$image) : asset('front/images/product_images/small/no-image.png');
+    $imageUrl = $image ? \App\Support\ProductMedia::url('front/images/product_images/small/'.$image) : asset('front/images/product_images/small/no-image.png');
     $activeJoint = ($jointByProduct ?? collect())->get($product->id);
     $cardPrice = $activeJoint ? app(\App\Services\JointPurchasePricingService::class)->priceForQuantity($activeJoint, max(1, (int)$activeJoint->current_quantity))['unit_price'] : ($shopProduct->selling_price ?: $shopProduct->product_price);
 @endphp

@@ -17,7 +17,7 @@
             @foreach($rows as $item)
                 @php
                     $image = $item['product']?->product_image ?: $item['product']?->images->where('status', 1)->first()?->image;
-                    $imageUrl = $image ? asset('front/images/product_images/small/'.$image) : asset('front/images/product_images/small/no-image.png');
+                    $imageUrl = $image ? \App\Support\ProductMedia::url('front/images/product_images/small/'.$image) : asset('front/images/product_images/small/no-image.png');
                 @endphp
                 <div class="shop-item">
                     <img src="{{ $imageUrl }}" alt="{{ $item['product']->product_name }}" loading="lazy">

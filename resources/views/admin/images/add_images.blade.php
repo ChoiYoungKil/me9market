@@ -13,7 +13,7 @@
     @include('admin.shared.messages')
     <section class="admin-panel options-product">
         @if($product->product_image)
-            <img src="{{ asset('front/images/product_images/small/'.$product->product_image) }}" alt="{{ $product->product_name }}">
+            <img src="{{ \App\Support\ProductMedia::url('front/images/product_images/small/'.$product->product_image) }}" alt="{{ $product->product_name }}">
         @else
             <div class="options-no-image">이미지 없음</div>
         @endif
@@ -51,7 +51,7 @@
             <tbody>
             @forelse($product->images as $image)
                 <tr><td>{{ $image->id }}</td>
-                    <td><button type="button" class="image-thumb-button" data-dialog-open="product-image-{{ $image->id }}" aria-label="추가 이미지 {{ $loop->iteration }} 크게 보기"><img src="{{ asset('front/images/product_images/small/'.$image->image) }}" alt="추가 이미지 {{ $loop->iteration }}"></button></td>
+                    <td><button type="button" class="image-thumb-button" data-dialog-open="product-image-{{ $image->id }}" aria-label="추가 이미지 {{ $loop->iteration }} 크게 보기"><img src="{{ \App\Support\ProductMedia::url('front/images/product_images/small/'.$image->image) }}" alt="추가 이미지 {{ $loop->iteration }}"></button></td>
                     <td class="image-file-info"><strong>추가 이미지 {{ $loop->iteration }}</strong><small>{{ $image->image }}</small></td>
                     <td><button class="admin-btn small {{ $image->status ? 'primary' : '' }}" type="button" data-product-image-status="{{ $image->id }}" data-active="{{ $image->status ? '1' : '0' }}" aria-label="추가 이미지 {{ $loop->iteration }} {{ $image->status ? '숨김으로 변경' : '노출중으로 변경' }}">{{ $image->status ? '노출중' : '숨김' }}</button></td>
                     <td><div class="options-row-actions"><button type="button" class="admin-btn small primary" data-dialog-open="product-image-{{ $image->id }}">크게 보기</button><button type="button" class="admin-btn small danger" data-admin-delete="{{ url('admin/delete-image/'.$image->id) }}">삭제</button></div></td>
@@ -65,8 +65,8 @@
     @foreach($product->images as $image)
         <dialog class="admin-modal product-image-dialog" id="product-image-{{ $image->id }}" aria-labelledby="product-image-title-{{ $image->id }}">
             <div class="admin-modal-header"><h2 id="product-image-title-{{ $image->id }}">추가 이미지 {{ $loop->iteration }}</h2><button type="button" class="admin-btn" data-dialog-close>닫기</button></div>
-            <img src="{{ asset('front/images/product_images/large/'.$image->image) }}" alt="추가 이미지 {{ $loop->iteration }} 원본 크기">
-            <div class="admin-modal-footer"><a class="admin-btn primary" href="{{ asset('front/images/product_images/large/'.$image->image) }}" download>이미지 다운로드</a><button type="button" class="admin-btn" data-dialog-close>닫기</button></div>
+            <img src="{{ \App\Support\ProductMedia::url('front/images/product_images/large/'.$image->image) }}" alt="추가 이미지 {{ $loop->iteration }} 원본 크기">
+            <div class="admin-modal-footer"><a class="admin-btn primary" href="{{ \App\Support\ProductMedia::url('front/images/product_images/large/'.$image->image) }}" download>이미지 다운로드</a><button type="button" class="admin-btn" data-dialog-close>닫기</button></div>
         </dialog>
     @endforeach
 </div>

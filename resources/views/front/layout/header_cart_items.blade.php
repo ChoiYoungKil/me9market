@@ -27,7 +27,7 @@
                 @endphp
                 <li class="clearfix">
                     <a href="{{ url('product/' . $item['product_id']) }}">
-                        <img src="{{ asset('front/images/product_images/small/' . $item['product']['product_image']) }}"
+                        <img src="{{ \App\Support\ProductMedia::url('front/images/product_images/small/' . $item['product']['product_image']) }}"
                             alt="Product">
                         <span class="mini-item-name">{{ $item['product']['product_name'] }}</span>
                         <span class="mini-item-price">EGP{{ $getDiscountAttributePrice['final_price'] }}</span>

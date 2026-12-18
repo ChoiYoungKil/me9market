@@ -13,7 +13,7 @@
 
     <section class="admin-panel options-product">
         @if($product->product_image)
-            <img src="{{ asset('front/images/product_images/small/'.$product->product_image) }}" alt="{{ $product->product_name }}">
+            <img src="{{ \App\Support\ProductMedia::url('front/images/product_images/small/'.$product->product_image) }}" alt="{{ $product->product_name }}">
         @else
             <div class="options-no-image">이미지 없음</div>
         @endif

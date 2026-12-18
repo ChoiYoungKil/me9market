@@ -1,6 +1,6 @@
 @php
     $image = $item->product?->product_image ?: $item->product?->images->where('status', 1)->first()?->image;
-    $imageUrl = $image ? asset('front/images/product_images/small/'.$image) : asset('front/images/product_images/small/no-image.png');
+    $imageUrl = $image ? \App\Support\ProductMedia::url('front/images/product_images/small/'.$image) : asset('front/images/product_images/small/no-image.png');
     $latestClaim = $item->claims->sortByDesc('id')->first();
 @endphp
 <div class="shop-item shop-order-item">

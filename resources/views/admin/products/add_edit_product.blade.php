@@ -204,7 +204,7 @@
                                                                     @if (!empty($product['product_image']))
                                                                         <div class="product-media-actions">
                                                                             <a target="_blank"
-                                                                                rel="noopener" class="admin-btn primary" href="{{ url('front/images/product_images/large/' . $product['product_image']) }}">이미지
+                                                                                rel="noopener" class="admin-btn primary" href="{{ \App\Support\ProductMedia::url('front/images/product_images/large/' . $product['product_image']) }}">이미지
                                                                                 보기</a>
                                                                             <a href="JavaScript:void(0)" class="confirmDelete admin-btn danger"
                                                                                 module="product-image"

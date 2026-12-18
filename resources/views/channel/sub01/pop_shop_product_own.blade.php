@@ -116,7 +116,7 @@
                                     @forelse($ownProducts as $index => $product)
                                         @php
                                             $mainImage = $product->images->first();
-                                            $imageUrl = $mainImage ? asset('front/images/product_images/small/' . $mainImage->image) : asset('channel_assets/images/sub/thum01.jpg');
+                                            $imageUrl = $mainImage ? \App\Support\ProductMedia::url('front/images/product_images/small/' . $mainImage->image) : asset('channel_assets/images/sub/thum01.jpg');
 
                                             // 카테고리 경로
                                             $categoryPath = '';

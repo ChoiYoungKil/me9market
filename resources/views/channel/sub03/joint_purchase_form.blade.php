@@ -35,7 +35,7 @@ $benefits=$editing?($joint->benefits??[]):collect(old('benefit_quantity',[]))->m
 </section>
 <section class="shop-panel"><h2>공동구매상품 목록 이미지</h2><p class="shop-help">대표 이미지 포함 최대 5장 · JPG, PNG, GIF, WebP · 장당 최대 5MB</p><div class="joint-image-grid">
 @for($i=0;$i<5;$i++)@php $file=$i===0?$main:($additional->get($i-1)?->image);$id=$additional->get($i-1)?->id; @endphp
-<label class="joint-image-slot">{{ $i===0?'대표 이미지':'추가 이미지 '.$i }}@if($file)<img src="{{ asset('front/images/product_images/small/'.$file) }}" alt="{{ $i===0?'대표 이미지':'추가 이미지 '.$i }} 미리보기">@else<img alt="선택 이미지 미리보기" hidden>@endif
+<label class="joint-image-slot">{{ $i===0?'대표 이미지':'추가 이미지 '.$i }}@if($file)<img src="{{ \App\Support\ProductMedia::url('front/images/product_images/small/'.$file) }}" alt="{{ $i===0?'대표 이미지':'추가 이미지 '.$i }} 미리보기">@else<img alt="선택 이미지 미리보기" hidden>@endif
 @if($file)<small>저장된 이미지입니다. 새 파일 선택 시 교체됩니다.</small>@endif
 <input type="file" name="{{ $i===0?'product_image':'slot_images['.($i-1).']' }}" accept=".jpg,.jpeg,.png,.webp,.gif" aria-label="{{ $i===0?'대표 이미지':'추가 이미지 '.$i }}">@if($i>0)<input type="hidden" name="slot_image_ids[{{ $i-1 }}]" value="{{ $id }}">@endif</label>@endfor</div></section>
 <section class="shop-panel"><h2>공동구매상품 상세 설명</h2><fieldset><legend>상세정보 등록타입</legend>@foreach(['unused'=>'미사용','image'=>'이미지로 등록','text'=>'텍스트로 등록'] as $value=>$label)<label><input type="radio" name="detail_display_type" value="{{ $value }}" @checked(old('detail_display_type',$product->detail_display_type??'unused')===$value)>{{ $label }}</label>@endforeach</fieldset>

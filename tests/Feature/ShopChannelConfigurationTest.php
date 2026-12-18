@@ -113,8 +113,11 @@ class ShopChannelConfigurationTest extends TestCase
             ->assertSee('010-0000-7901')->assertSee('{{구매자}} 구매 완료')->assertSee('1,000 원 / 판매 개당')
             ->assertSee(route('channel.shop_product01',['shop_id'=>$shop->id]),false)
             ->assertSee(route('channel.shop_community',['shop_id'=>$shop->id]),false)
-            ->assertSee(route('channel.shop.open',$shop->id),false)
+            ->assertSee('운영 중지')->assertDontSee(route('channel.shop.open',$shop->id),false)
             ->assertDontSee('ReviewMonitor90!')->assertDontSee($shop->admin_password);
+        $shop->status = 1;
+        $shop->save();
+        $this->get('/channel/shop/info?id='.$shop->id)->assertOk()->assertSee(route('channel.shop.open',$shop->id), false);
     }
 
     public function test_private_entry_code_with_comma_or_quote_survives_edit_round_trip(): void

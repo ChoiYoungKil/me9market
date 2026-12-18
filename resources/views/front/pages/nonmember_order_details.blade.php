@@ -36,7 +36,7 @@
                 </div>
             </div>
             <div class="market-order-product">
-                <img class="market-order-image" src="{{ asset('front/images/product_images/small/'.$image) }}" alt="" width="88" height="88" loading="lazy">
+                <img class="market-order-image" src="{{ \App\Support\ProductMedia::url('front/images/product_images/small/'.$image) }}" alt="" width="88" height="88" loading="lazy">
                 <div class="market-order-product-copy"><h3>{{ $item->product_name }}</h3>
 @include('shared.order_item_recipient', ['shippingItem' => $item, 'shippingOrder' => $item->order])<p class="market-order-option">{{ $item->product_size ?: '기본옵션' }} / {{ $item->product_qty }}개</p>
                     @if($item->product?->category)<p class="market-order-category">{{ $item->product->category->category_name }}</p>@endif

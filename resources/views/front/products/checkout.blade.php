@@ -141,7 +141,7 @@
                                                     <td>
                                                         <a href="{{ url('product/' . $item['product_id']) }}">
                                                             <img width="50px"
-                                                                src="{{ asset('front/images/product_images/small/' . $item['product']['product_image']) }}"
+                                                                src="{{ \App\Support\ProductMedia::url('front/images/product_images/small/' . $item['product']['product_image']) }}"
                                                                 alt="Product">
                                                             <h6 class="order-h6">{{ $item['product']['product_name'] }}
                                                                 <br>

@@ -101,7 +101,7 @@
                                 @endphp
                                 <a target="_blank" href="{{ url('product/' . $product['product_id']) }}">
                                     <img style="width: 80px"
-                                        src="{{ asset('front/images/product_images/small/' . $getProductImage) }}">
+                                        src="{{ \App\Support\ProductMedia::url('front/images/product_images/small/' . $getProductImage) }}">
                                 </a>
                             </td>
                             <td>{{ $product['product_code'] }}</td>

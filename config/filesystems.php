@@ -28,6 +28,7 @@ return [
     |
     */
 
+    'product_media_peer_url' => env('PRODUCT_MEDIA_PEER_URL'),
     'member_document_peer_root' => env('MEMBER_DOCUMENT_PEER_ROOT'),
 
     'disks' => [

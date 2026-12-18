@@ -44,7 +44,7 @@
                 @foreach($rows as $item)
                     @php($image = $item['product']->product_image ?: $item['product']->images->first()?->image)
                     <div class="shop-item">
-                        <img src="{{ $image ? asset('front/images/product_images/small/'.$image) : asset('front/images/product_images/small/no-image.png') }}" alt="{{ $item['product']->product_name }}">
+                        <img src="{{ $image ? \App\Support\ProductMedia::url('front/images/product_images/small/'.$image) : asset('front/images/product_images/small/no-image.png') }}" alt="{{ $item['product']->product_name }}">
                         <div><strong>{{ $item['product']->product_name }}</strong><p>{{ $item['option'] }} / {{ $item['qty'] }}개</p></div>
                         <div class="shop-item-side"><strong>{{ number_format($item['line_total']) }}원</strong><button type="submit" class="shop-btn small" name="cart_key" value="{{ $item['key'] }}" formaction="{{ route('front.shop.order.remove_item') }}" formnovalidate>삭제</button></div>
                     </div>

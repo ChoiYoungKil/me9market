@@ -81,14 +81,14 @@
 
                     <!-- Product-zoom-area -->
                     <div class="easyzoom easyzoom--overlay easyzoom--with-thumbnails"> {{-- EasyZoom plugin --}}
-                        <a      href="{{ asset('front/images/product_images/large/' . $productDetails['product_image']) }}">
-                            <img src="{{ asset('front/images/product_images/large/' . $productDetails['product_image']) }}" alt="" width="500" height="500" />
+                        <a      href="{{ \App\Support\ProductMedia::url('front/images/product_images/large/' . $productDetails['product_image']) }}">
+                            <img src="{{ \App\Support\ProductMedia::url('front/images/product_images/large/' . $productDetails['product_image']) }}" alt="" width="500" height="500" />
                         </a>
                     </div>
 
                     <div class="thumbnails" style="margin-top: 30px"> {{-- EasyZoom plugin --}}
-                        <a      href="{{ asset('front/images/product_images/large/' . $productDetails['product_image']) }}" data-standard="{{ asset('front/images/product_images/small/' . $productDetails['product_image']) }}">
-                            <img src="{{ asset('front/images/product_images/small/' . $productDetails['product_image']) }}" width="120" height="120" alt="" />
+                        <a      href="{{ \App\Support\ProductMedia::url('front/images/product_images/large/' . $productDetails['product_image']) }}" data-standard="{{ \App\Support\ProductMedia::url('front/images/product_images/small/' . $productDetails['product_image']) }}">
+                            <img src="{{ \App\Support\ProductMedia::url('front/images/product_images/small/' . $productDetails['product_image']) }}" width="120" height="120" alt="" />
                         </a>
 
 
@@ -96,8 +96,8 @@
                         {{-- Show the product Alternative images (`image` in `products_images` table) --}}
                         @foreach ($productDetails['images'] as $image)
                             {{-- EasyZoom plugin --}}
-                            <a      href="{{ asset('front/images/product_images/large/' . $image['image']) }}" data-standard="{{ asset('front/images/product_images/small/' . $image['image']) }}">
-                                <img src="{{ asset('front/images/product_images/small/' . $image['image']) }}" width="120" height="120" alt="" />
+                            <a      href="{{ \App\Support\ProductMedia::url('front/images/product_images/large/' . $image['image']) }}" data-standard="{{ \App\Support\ProductMedia::url('front/images/product_images/small/' . $image['image']) }}">
+                                <img src="{{ \App\Support\ProductMedia::url('front/images/product_images/small/' . $image['image']) }}" width="120" height="120" alt="" />
                             </a>
                         @endforeach
 
@@ -301,7 +301,7 @@
                                         <div style="margin-top: 10px">
                                             @foreach ($groupProducts as $product)
                                                 <a href="{{ url('product/' . $product['id']) }}">
-                                                    <img style="width: 80px" src="{{ asset('front/images/product_images/small/' . $product['product_image']) }}">
+                                                    <img style="width: 80px" src="{{ \App\Support\ProductMedia::url('front/images/product_images/small/' . $product['product_image']) }}">
                                                 </a>
                                             @endforeach
                                         </div>
