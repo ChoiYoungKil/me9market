@@ -94,7 +94,7 @@ class ShopChannelSmsService
             '{{구매날짜}}' => optional($order->created_at)->format('Y-m-d') ?: now()->format('Y-m-d'),
             '{채널명}' => $shop->channel_name,
             '{주문자명}' => $order->buyer_name ?: $order->name,
-            '{주문번호}' => 'Me9-' . sprintf('%08d', $order->id),
+            '{주문번호}' => 'Me9-Shop-' . sprintf('%07d', $order->id),
             '{주문금액}' => number_format((float) $order->grand_total),
         ];
     }

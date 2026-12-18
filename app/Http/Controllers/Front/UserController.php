@@ -1914,7 +1914,7 @@ class UserController extends Controller
             if (! empty($items)) {
                 $formattedOrders[] = [
                     'id' => $order->id,
-                    'order_no' => 'Me9-'.sprintf('%08d', $order->id),
+                    'order_no' => 'Me9-Shop-'.sprintf('%07d', $order->id),
                     'created_at' => $order->created_at->format('Y.m.d'),
                     'items' => $items,
                 ];

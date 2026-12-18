@@ -1318,7 +1318,7 @@ class ChannelController extends Controller
             ->where($itemFilter)->pluck('id')->flip();
 
         $orders->getCollection()->transform(function($order) use ($matchingIds) {
-            $order->order_no = 'Me9-' . str_pad($order->id, 8, '0', STR_PAD_LEFT); 
+            $order->order_no = 'Me9-Shop-' . str_pad($order->id, 7, '0', STR_PAD_LEFT);
             $order->user_name = $order->buyer_name ?: $order->name;
             $order->setRelation('claims', $order->claims->whereIn('order_product_id', $order->orders_products->pluck('id'))->values());
             $order->claims_data = $order->claims;

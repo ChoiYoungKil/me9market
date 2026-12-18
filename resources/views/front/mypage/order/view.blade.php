@@ -62,7 +62,7 @@
                         </ul>
                     </div>
 
-                    <div class="ttl01">주문자 정보 <span class="col2">{{ $order->created_at->format('Y.m.d') }} ( 주문번호: Me9-{{ sprintf('%08d', $order->id) }} )</span></div>
+                    <div class="ttl01">주문자 정보 <span class="col2">{{ $order->created_at->format('Y.m.d') }} ( 주문번호: Me9-Shop-{{ sprintf('%07d', $order->id) }} )</span></div>
 
                     <div class="tb01">
                         <table>

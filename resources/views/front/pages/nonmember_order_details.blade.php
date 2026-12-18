@@ -16,7 +16,7 @@
 @endphp
 <div class="market-shell market-order-view" data-order-view data-retry-action="{{ $retryAction }}" data-retry-item="{{ $retryItem?->id }}">
     <nav class="market-breadcrumb" aria-label="현재 위치"><a href="{{ route('home') }}">HOME</a><span>/</span><a href="{{ route('front.nonmember.order_check') }}">주문조회</a><span>/</span><span>주문 상세</span></nav>
-    <header class="market-order-heading"><div><p class="home-eyebrow">YOUR ORDER</p><h1>주문 상세</h1></div><p><time>{{ $order->created_at->format('Y.m.d') }}</time><span>주문번호 <strong>Me9-{{ str_pad($order->id, 8, '0', STR_PAD_LEFT) }}</strong></span></p></header>
+    <header class="market-order-heading"><div><p class="home-eyebrow">YOUR ORDER</p><h1>주문 상세</h1></div><p><time>{{ $order->created_at->format('Y.m.d') }}</time><span>주문번호 <strong>Me9-Shop-{{ str_pad($order->id, 7, '0', STR_PAD_LEFT) }}</strong></span></p></header>
     @if(session('flash_message_success'))<p class="market-alert" role="status">{{ session('flash_message_success') }}</p>@endif
     @if(session('flash_message_error'))<p class="market-alert market-alert-error" role="alert">{{ session('flash_message_error') }}</p>@endif
     @if($errors->any())<div class="market-alert market-alert-error" role="alert" data-order-errors>@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif

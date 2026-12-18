@@ -18,7 +18,7 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border-bottom
 <body>
 <div class="brand">Me9 market</div>
 <h1>주문명세서</h1>
-<div class="meta">주문번호 Me9-{{ str_pad((string) $order->id, 8, '0', STR_PAD_LEFT) }} · {{ $order->created_at?->format('Y-m-d H:i') }}</div>
+<div class="meta">주문번호 Me9-Shop-{{ str_pad((string) $order->id, 7, '0', STR_PAD_LEFT) }} · {{ $order->created_at?->format('Y-m-d H:i') }}</div>
 <h2>주문자</h2>
 <p class="address">{{ $order->buyer_name ?: $order->name }}<br>{{ $order->buyer_mobile ?: $order->mobile }}<br>{{ $order->email }}</p>
 <h2>배송정보</h2>
