@@ -13,9 +13,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
@@ -56,25 +54,15 @@ class DistributorController extends Controller
             'name' => 'nullable|string|max:100',
         ]);
 
-        $throttleKey = Str::transliterate(Str::lower($request->email).'|'.$request->ip());
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            $seconds = RateLimiter::availableIn($throttleKey);
-            throw ValidationException::withMessages([
-                'email' => '로그인 시도가 너무 많습니다. '.$seconds.'초 후 다시 시도해 주세요.',
-            ]);
-        }
-
         $distributor = Distributor::where('email', $request->email)->first();
 
         if (! $distributor || ! Hash::check($request->password, $distributor->password) || ($request->filled('name') && $request->name !== $distributor->name) || ! $distributor->canAccess()) {
-            RateLimiter::hit($throttleKey, 60);
 
             return back()
                 ->withInput($request->only('email', 'name'))
                 ->with('flash_message_error', '발주사 계정 정보가 올바르지 않습니다.');
         }
 
-        RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
         Session::put('distributor_id', $distributor->id);
         Session::put('distributor_name', $distributor->name);

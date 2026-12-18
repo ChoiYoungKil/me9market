@@ -36,7 +36,7 @@ Route::redirect('/login', '/member/login');
 
 Route::prefix('shop-monitor')->controller(\App\Http\Controllers\Front\ShopMonitorController::class)->group(function () {
     Route::get('login', 'login')->name('shop.monitor.login');
-    Route::post('login', 'loginSubmit')->middleware('throttle:5,1,shop.monitor.login')->name('shop.monitor.login.submit');
+    Route::post('login', 'loginSubmit')->middleware(\App\Http\Middleware\LimitFailedLogins::class)->name('shop.monitor.login.submit');
     Route::get('/', 'index')->name('shop.monitor.index');
     Route::post('logout', 'logout')->name('shop.monitor.logout');
 });
@@ -81,7 +81,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Admin')->group(function
     })->name('admin.index');
 
     Route::get('login', 'AdminController@login')->name('admin.login');
-    Route::post('login', 'AdminController@login')->middleware('throttle:5,1,admin.login')->name('admin.login.submit');
+    Route::post('login', 'AdminController@login')->middleware(\App\Http\Middleware\LimitFailedLogins::class)->name('admin.login.submit');
 
 
     // 'admin/-'으로 시작하며 'admin' 인증 가드를 사용하는 모든 라우트 그룹    // 참고: 이 그룹 내부의 라우트에서는 '/admin' 부분을 제거해야 합니다 (예: Route::get('admin/logout'); 대신 Route::get('logout'); 사용)
@@ -347,7 +347,7 @@ Route::namespace('App\Http\Controllers\Front')->group(function () {
     // 회원 라우트
     Route::prefix('member')->name('front.member.')->group(function () {
         Route::get('/login', 'UserController@login')->name('login');
-        Route::post('/login', 'UserController@loginUser')->middleware('throttle:5,1,member.login')->name('login.submit');
+        Route::post('/login', 'UserController@loginUser')->middleware(\App\Http\Middleware\LimitFailedLogins::class)->name('login.submit');
     });
 
     Route::get('/register/member', 'UserController@registerMember')->name('front.member.register.member');
@@ -393,7 +393,7 @@ Route::namespace('App\Http\Controllers\Front')->group(function () {
     // shop 채널 (RF-03)
     Route::prefix('shop-channel')->group(function () {
         Route::get('/login', 'ShopController@login')->name('shop.login');
-        Route::post('/login', 'ShopController@loginSubmit')->middleware('throttle:5,1,shop.login')->name('shop.login.submit');
+        Route::post('/login', 'ShopController@loginSubmit')->middleware(\App\Http\Middleware\LimitFailedLogins::class)->name('shop.login.submit');
         Route::post('/logout', 'ShopController@logout')->name('shop.logout');
         Route::get('/gate', 'FrontController@shopGate')->name('shop.gate');
         Route::post('/gate', 'FrontController@shopGateSubmit')->middleware('throttle:20,1')->name('shop.gate.submit');
@@ -446,7 +446,7 @@ Route::namespace('App\Http\Controllers\Front')->group(function () {
     Route::prefix('channel')->group(function () {
         // Guest Channel Routes
         Route::get('/login', 'App\Http\Controllers\Front\ChannelController@login')->name('channel.login');
-        Route::post('/login', 'App\Http\Controllers\Front\ChannelController@loginUser')->middleware('throttle:5,1,channel.login')->name('channel.login.submit');
+        Route::post('/login', 'App\Http\Controllers\Front\ChannelController@loginUser')->middleware(\App\Http\Middleware\LimitFailedLogins::class)->name('channel.login.submit');
         Route::get('/logout', 'App\Http\Controllers\Front\ChannelController@logout')->name('channel.logout');
         Route::get('/register', 'App\Http\Controllers\Front\ChannelController@register')->name('channel.register');
         Route::post('/register', 'App\Http\Controllers\Front\ChannelController@registerSubmit')->name('channel.register.submit');
@@ -674,7 +674,7 @@ Route::group(['prefix' => 'master', 'namespace' => 'App\Http\Controllers\Master'
 // Distributor Portal Routes (RF-04)
 Route::prefix('distributor')->namespace('App\Http\Controllers\Distributor')->group(function () {
     Route::get('/login', 'DistributorController@login')->name('distributor.login');
-    Route::post('/login', 'DistributorController@loginSubmit')->middleware('throttle:5,1,distributor.login')->name('distributor.login.submit');
+    Route::post('/login', 'DistributorController@loginSubmit')->middleware(\App\Http\Middleware\LimitFailedLogins::class)->name('distributor.login.submit');
     Route::get('/logout', 'DistributorController@logout')->name('distributor.logout');
 
     Route::get('/orders/pending', 'DistributorController@ordersPending')->name('distributor.orders.pending');
