@@ -51,6 +51,9 @@ class OrderFulfillmentService
 
     public function confirmPoints(OrdersProduct $item): void
     {
+        if ($item->order?->payment_gateway === 'DEMO') {
+            return;
+        }
         if ($item->is_exchange_replacement) {
             $original = OrdersProduct::whereKey($item->replacement_for_order_product_id)->lockForUpdate()->firstOrFail();
             if ($original->normalized_status === OrderItemStatus::EXCHANGED) {

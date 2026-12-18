@@ -104,6 +104,7 @@ class SettlementCalculator
         $settlementDateExpression = $this->settlementDateExpression();
 
         return OrdersProduct::with(['order', 'shopChannel', 'shopChannelProduct', 'product', 'product.vendor'])
+            ->whereDoesntHave('order', fn ($order) => $order->where('payment_gateway', 'DEMO'))
             ->where('is_exchange_replacement', false)
             ->where(fn ($query) => $query->whereNull('paid_line_total_snapshot')
                 ->orWhereNull('reprice_status')->orWhere('reprice_status', '!=', 'pending_repayment'))

@@ -560,7 +560,7 @@ class FrontController extends Controller
         $runtime = app(ShopChannelRuntime::class);
         $shop = $runtime->currentChannel();
         $data = $request->validate(['keyword' => ['nullable', 'string', Rule::in($shop->keywords ?? [])]]);
-        $keyword = $data['keyword'] ?? ($shop->keywords[0] ?? '');
+        $keyword = $data['keyword'] ?? '';
         $jointByProduct = app(\App\Services\ShopStorefrontCatalog::class)->activeJointPurchases();
         $products = $runtime->products()->sortByDesc('id');
         if ($keyword !== '') $products = $products->filter(fn ($p) => app(\App\Services\ShopStorefrontCatalog::class)->matches($p, $keyword));

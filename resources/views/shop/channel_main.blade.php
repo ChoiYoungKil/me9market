@@ -23,12 +23,12 @@
     @endif
     <section id="sec02">
         <div class="shop-inner">
-            <h2 class="top_ttl">HOT TREND</h2>
-            <div class="hashtag_bx"><ul>@foreach($shop->keywords ?? [] as $tag)<li><a href="{{ route('shop.channel_main', ['keyword'=>$tag]) }}#shop-featured" @if($keyword === $tag) aria-current="true" @endif>#{{ $tag }}</a></li>@endforeach</ul></div>
+            <h2 class="top_ttl">채널 상품</h2>
+            <div class="hashtag_bx"><ul><li><a href="{{ route('shop.channel_main') }}#shop-featured" @if($keyword === '') aria-current="true" @endif>전체</a></li>@foreach($shop->keywords ?? [] as $tag)<li><a href="{{ route('shop.channel_main', ['keyword'=>$tag]) }}#shop-featured" @if($keyword === $tag) aria-current="true" @endif>#{{ $tag }}</a></li>@endforeach</ul></div>
             <div class="shop-featured" id="shop-featured" data-product-carousel>
             <button type="button" class="shop-btn small" data-products-prev aria-label="이전 상품">‹</button>
             <div class="shop-product-track" data-product-track tabindex="0" aria-label="키워드별 상품">
-                @forelse($products as $shopProduct) @include('shop.partials.product_card') @empty<div class="shop-empty list-empty-state">등록된 상품이 없습니다.</div>@endforelse
+                @forelse($products as $shopProduct) @include('shop.partials.product_card') @empty<div class="shop-empty list-empty-state">{{ $keyword === '' ? '등록된 상품이 없습니다.' : '선택한 키워드에 해당하는 상품이 없습니다.' }}</div>@endforelse
             </div>
             <button type="button" class="shop-btn small" data-products-next aria-label="다음 상품">›</button>
             </div>
