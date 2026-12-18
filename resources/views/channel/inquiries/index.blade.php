@@ -106,7 +106,7 @@
                                                 </a>
                                             </td>
                                             <td>{{ $inquiry->name }}</td>
-                                            <td>{{ $inquiry->created_at->format('Y-m-d H:i') }}</td>
+                                            <td>{{ $inquiry->created_at?->format('Y-m-d H:i') ?? '등록일 미기록' }}</td>
                                             <td><a href="{{ route('channel.inquiries.show', $inquiry->id) }}" class="btn02">보기</a></td>
                                         </tr>
                                     @empty

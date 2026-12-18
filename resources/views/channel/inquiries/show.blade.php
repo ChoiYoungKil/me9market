@@ -46,7 +46,7 @@
                                         <th><span>처리상태</span></th>
                                         <td>{{ $statusLabels[$inquiry->status] ?? $inquiry->status }}</td>
                                         <th><span>등록일</span></th>
-                                        <td>{{ $inquiry->created_at->format('Y-m-d H:i') }}</td>
+                                        <td>{{ $inquiry->created_at?->format('Y-m-d H:i') ?? '등록일 미기록' }}</td>
                                     </tr>
                                     <tr>
                                         <th><span>Shop채널</span></th>

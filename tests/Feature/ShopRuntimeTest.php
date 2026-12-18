@@ -34,6 +34,19 @@ class ShopRuntimeTest extends TestCase
         config(['shop_channel.seed_demo_data' => false]);
     }
 
+    public function test_channel_inquiry_without_a_recorded_date_is_readable(): void
+    {
+        [$vendor, $admin, $shop, $product] = $this->createShopProduct('undated', 'UNDATED', 'Undated');
+        $id = DB::table('contacts')->insertGetId([
+            'vendor_id' => $vendor->id, 'shop_channel_id' => $shop->id, 'product_id' => $product->id,
+            'name' => '검수 회원', 'email' => 'customer@example.test', 'created_at' => null,
+            'subject' => '배송 문의', 'message' => '배송 예정일 확인',
+        ]);
+
+        $this->actingAs($admin, 'admin')->get('/channel/inquiries')->assertOk()->assertSee('등록일 미기록');
+        $this->get('/channel/inquiries/'.$id)->assertOk()->assertSee('등록일 미기록')->assertSee('배송 예정일 확인');
+    }
+
     public function test_product_links_enter_correct_channel_and_reject_other_channel_products(): void
     {
         [, , $shop, , $product] = $this->createShopProduct('LINK-TARGET', 'LINK-TARGET', 'LinkTarget');
