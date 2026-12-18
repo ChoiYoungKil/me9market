@@ -62,8 +62,16 @@ class Handler extends ExceptionHandler
                     return redirect('/');
                 }
 
-                // Require a new, deliberate POST when another tab rotated the token.
-                return response()->view('auth.confirm-logout')->header('Cache-Control', 'no-store');
+                // Only refresh a logout initiated from our own site. Never replay submitted fields.
+                if ($request->headers->get('Sec-Fetch-Site', 'same-origin') !== 'same-origin'
+                    || $request->headers->get('Origin') !== $request->getSchemeAndHttpHost()
+                    || $request->has('retry')) {
+                    return null;
+                }
+
+                return response()->view('auth.retry-logout')
+                    ->header('Cache-Control', 'no-store')
+                    ->header('Content-Security-Policy', "frame-ancestors 'none'; form-action 'self'");
             }
 
             if ($request->routeIs('shop.login.submit', 'shop.gate.submit')

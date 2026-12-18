@@ -992,4 +992,26 @@ class AdminRoutesTest extends TestCase
             $this->get(route('admin.member.document',['vendor'=>$vendor->id,'kind'=>'bankbook']))->assertOk()->assertDownload();
         } finally { if($storedPath && is_file($storedPath))unlink($storedPath); }
     }
+
+    public function test_admin_can_create_and_edit_a_company_member_without_duplicate_records(): void
+    {
+        [$admin] = $this->createSetup();
+        $this->actingAs($admin, 'admin');
+        $data = [
+            'name' => '검수 회원', 'email' => 'company-review@example.test', 'username' => 'company-review',
+            'mobile_1' => '010', 'mobile_2' => '0000', 'mobile_3' => '1111', 'type' => 'company',
+            'shop_name' => '검수 상호', 'shop_business_type' => '개인판매', 'account_number' => '0000000001',
+            'bank_name' => '신한은행', 'account_holder_name' => '검수 회원',
+        ];
+        $this->post('/admin/add-edit-user', $data + [
+            'password' => 'CompanyReview2026!', 'password_confirmation' => 'CompanyReview2026!',
+        ])->assertSessionHasNoErrors()->assertRedirect('/admin/users');
+        $user = \App\Models\User::where('email', $data['email'])->firstOrFail();
+        $this->assertNotNull($user->vendor_id);
+        $this->assertNull(Vendor::findOrFail($user->vendor_id)->company_terms_accepted_at);
+        $data['account_number'] = '0000000002';
+        $this->post('/admin/add-edit-user/'.$user->id, $data)->assertRedirect('/admin/users');
+        $this->assertSame(['0000000002'], \App\Models\VendorsBankDetail::where('vendor_id', $user->vendor_id)->pluck('account_number')->all());
+        $this->assertSame(['0000000002'], \App\Models\VendorsBusinessDetail::where('vendor_id', $user->vendor_id)->pluck('bank_account_number')->all());
+    }
 }

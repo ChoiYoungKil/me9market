@@ -185,4 +185,18 @@ class AdminLoginSessionTest extends TestCase
         }
         $this->assertAuthenticatedAs($admin, 'admin');
     }
+
+    public function test_stale_logout_refreshes_only_same_origin_requests_once(): void
+    {
+        $user = \App\Models\User::factory()->create(['status' => 1]);
+        $this->actingAs($user, 'web')->withSession(['_token' => 'fresh-token'])
+            ->post('/logout', ['_token' => 'old-token'])->assertStatus(419);
+        $this->withHeaders(['Sec-Fetch-Site' => 'same-origin', 'Origin' => url('/')])
+            ->post('/logout', ['_token' => 'old-token'])
+            ->assertOk()->assertViewIs('auth.retry-logout')->assertSee('fresh-token');
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->post('/logout', ['_token' => 'fresh-token'])->assertRedirect('/');
+        $this->assertGuest('web');
+        $this->post('/logout', ['_token' => 'old-token'])->assertRedirect('/');
+    }
 }
