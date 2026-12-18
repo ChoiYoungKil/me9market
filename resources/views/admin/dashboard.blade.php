@@ -73,7 +73,16 @@ document.addEventListener('DOMContentLoaded',()=>{
  const data=google.visualization.arrayToDataTable([['구분','상품 매출'],...entry.labels.map((label,i)=>[label||'미분류',Number(entry.values[i])])]);
  new google.visualization.PieChart(node).draw(data,{fontName:'Arial',height:280,colors:chartPalettes[index % chartPalettes.length],chartArea:{left:10,top:15,width:'95%',height:'90%'},legend:{position:'none'},pieSliceText:'percentage'});
  });
- if(window.google?.charts){google.charts.load('current',{packages:['corechart'],language:'ko'});google.charts.setOnLoadCallback(draw);window.addEventListener('resize',()=>{clearTimeout(window.adminChartResize);window.adminChartResize=setTimeout(draw,150);});}
+ if (!window.google?.charts) return;
+ google.charts.load('current', {packages:['corechart'], language:'ko'});
+ google.charts.setOnLoadCallback(() => {
+     draw();
+     let resizeTimer;
+     window.addEventListener('resize', () => {
+         clearTimeout(resizeTimer);
+         resizeTimer = setTimeout(draw, 150);
+     });
+ });
 });
 </script>
 @endpush
