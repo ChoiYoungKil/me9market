@@ -195,8 +195,8 @@
                                                 <button type="button" class="btn02 col6 copy-channel-url" data-copy-url="{{ route('shop.enter', $shop->channel_code) }}" style="cursor: pointer; padding: 0 10px;">주소복사</button>
                                                 <a href="{{ route('channel.shop_info', ['id' => $shop->id]) }}"
                                                     class="btn02 col7">관리</a>
-                                                <a href="{{ route('channel.shop.open', $shop->id) }}" target="_blank" rel="noopener"
-                                                    class="btn02 col5">보기</a>
+                                                @if(app(\App\Services\ShopChannelRuntime::class)->isChannelAvailable($shop)) <a href="{{ route('channel.shop.open', $shop->id) }}" target="_blank" rel="noopener"
+                                                    class="btn02 col5">보기</a> @else <span>운영 중지</span> @endif
                                                 <form action="{{ route('channel.shop.delete', $shop->id) }}" method="POST">
                                                     @csrf
                                                     <button type="submit" class="btn02" onclick="return confirm('정말 삭제하시겠습니까?')"

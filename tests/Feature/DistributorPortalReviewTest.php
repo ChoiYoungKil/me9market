@@ -20,7 +20,7 @@ class DistributorPortalReviewTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function fixture(string $suffix = 'one', string $status = 'paid'): array
+    private function fixture(string $suffix = 'one', string $status = 'ready_to_ship'): array
     {
         $v = Vendor::create(['name' => 'QA vendor '.$suffix, 'mobile' => '01000000000', 'email' => $suffix.'@example.test', 'status' => 1]);
         $d = Distributor::create(['vendor_id' => $v->id, 'name' => 'Manager '.$suffix, 'email' => 'manager-'.$suffix.'@example.test', 'password' => bcrypt('password'), 'status' => 1]);
@@ -55,6 +55,12 @@ class DistributorPortalReviewTest extends TestCase
     {
         [$d,$i] = $this->fixture();
         [$other,$hidden] = $this->fixture('hidden');
+        [$owner, $unreleased] = $this->fixture('unreleased', 'paid');
+        $this->withSession(['distributor_id' => $owner->id]);
+        $this->get('/distributor/orders/pending')->assertViewHas('orders', fn ($orders) => $orders->isEmpty());
+        $this->get(route('distributor.order.details', $unreleased->id))->assertNotFound();
+        $this->postJson(route('distributor.order.update', $unreleased->id), ['status_code' => 'shipping', 'courier' => 'CJ', 'tracking_no' => '123'])->assertUnprocessable();
+        $this->assertSame('paid', $unreleased->fresh()->status_code);
         $cancel = $i->replicate();
         $cancel->status_code = 'cancelled';
         $cancel->item_status = 'New';
@@ -131,7 +137,7 @@ class DistributorPortalReviewTest extends TestCase
         $url = route('distributor.orders.upload_invoice');
         foreach (["{$i->id},CJ,001234\n{$other->id},CJ,001235\n", "{$i->id},CJ,001234\n{$i->id},CJ,001235\n", "{$i->id},CJ,001234\n999999,,\n"] as $data) {
             $this->postJson($url, ['invoice_file' => $this->csv($data)])->assertUnprocessable();
-            $this->assertSame('paid', $i->fresh()->status_code);
+            $this->assertSame('ready_to_ship', $i->fresh()->status_code);
             $this->assertNull($i->fresh()->tracking_number);
         }
         $this->post($url, ['invoice_file' => $this->csv("{$i->id},CJ,001234567890\n")])->assertRedirect(route('distributor.orders.completed'))->assertSessionHasNoErrors();
@@ -151,7 +157,7 @@ class DistributorPortalReviewTest extends TestCase
         foreach (['wrong.csv' => "id,courier\n1,CJ", 'duplicate.csv' => "id,id,courier,tracking_no\n1,1,CJ,123", 'bad.xlsx' => 'not a zip', 'script.txt' => 'not allowed', 'formula.csv' => "id,courier,tracking_no\n{$i->id},CJ,=1+1", 'empty.csv' => "id,courier,tracking_no\n"] as $name => $content) {
             $this->postJson($url, ['invoice_file' => UploadedFile::fake()->createWithContent($name, $content)])->assertUnprocessable()->assertJsonValidationErrors('invoice_file');
         }
-        $this->assertSame('paid', $i->fresh()->status_code);
+        $this->assertSame('ready_to_ship', $i->fresh()->status_code);
     }
 
     public function test_sparse_xlsx_and_rich_text_header_preserves_tracking_string(): void
@@ -191,7 +197,7 @@ class DistributorPortalReviewTest extends TestCase
         $book->disconnectWorksheets();
         $this->postJson(route('distributor.orders.upload_invoice'),['invoice_file' => new UploadedFile($path,'formula.xlsx',null,null,true)])->assertUnprocessable()->assertJsonValidationErrors('invoice_file');
         unlink($path);
-        $this->assertSame('paid',$i->fresh()->status_code);
+        $this->assertSame('ready_to_ship',$i->fresh()->status_code);
         $this->assertDatabaseCount('orders_logs',0);
     }
 }

@@ -38,7 +38,7 @@
         }
         html += '<h3>주문상품 목록</h3>'+table(items,tab!=='info');
         if(tab==='normal') html += items.filter(item=>item.is_exchange_replacement || item.recipient_name || item.recipient_address).map(item=>'<h3>'+(item.is_exchange_replacement?'재발송 배송지':'상품별 배송지')+' · 상품 #'+item.id+'</h3>'+facts([['수령인',item.recipient_name],['연락처',item.recipient_mobile],['주소',item.recipient_address]])).join('');
-        if(tab==='normal') html += '<div class="order-actions">'+button('paid','결제완료')+button('ready','배송대기')+button('shipping','배송관리')+button('cancel_request','취소 요청')+button('return_request','반품 요청')+button('exchange_request','교환 요청')+button('delivered','배송완료')+button('confirmed','구매확정')+'</div>';
+        if(tab==='normal') html += '<div class="order-actions">'+button('paid','결제완료')+button('ready','발주 요청 (배송대기)')+button('shipping','배송관리')+button('cancel_request','취소 요청')+button('return_request','반품 요청')+button('exchange_request','교환 요청')+button('delivered','배송완료')+button('confirmed','구매확정')+'</div>';
         if(['cancel','return','exchange'].includes(tab)) html += '<div class="order-actions">'+Object.entries(definitions).filter(([key])=>key.startsWith(tab+'_')).map(([key,d])=>button(key,d.label)).join('')+'</div>';
         if(tab==='info') html += '<h3>주문 상태 변경 정보</h3><div class="order-history">'+esc((order.events || []).map(e=>date(e.created_at)+' '+e.status_label+' / 상품 #'+e.order_product_id+' / '+e.actor).concat((order.claims_data || []).map(c=>claimNo(c)+' · '+date(c.created_at)+' '+c.reason+'\n'+(c.admin_comment || ''))).join('\n') || '등록된 처리 이력이 없습니다.')+'</div>';
         document.getElementById('order-detail-body').innerHTML=html;
@@ -58,7 +58,7 @@
         let title='',html='';
         if(key==='payment_log') { title='PG 연동 로그';html='<p class="order-notice">결제수단: '+esc(order.payment_method)+' / PG: '+esc(order.payment_gateway)+'</p>'+((order.payment_logs || []).length ? order.payment_logs.map(log=>facts([['거래번호',log.payment_id],['결제금액',money(log.amount)+' '+log.currency],['결과',log.payment_status],['연동일시',log.created_at]])).join('') : '<p>이 주문에 저장된 PG 연동 로그가 없습니다.</p>'); }
         else {
-            const config={paid:['결제완료',['awaiting_payment']],ready:['배송대기',['paid']],shipping:['배송관리',['ready_to_ship','shipping']],delivered:['배송완료',['shipping']],confirmed:['구매확정',['delivered']],cancel_request:['취소 요청',['awaiting_payment','paid','ready_to_ship']],return_request:['반품 요청',['shipping','delivered']],exchange_request:['교환 요청',['shipping','delivered']]};
+            const config={paid:['결제완료',['awaiting_payment']],ready:['발주 요청 (배송대기)',['paid']],shipping:['배송관리',['ready_to_ship','shipping']],delivered:['배송완료',['shipping']],confirmed:['구매확정',['delivered']],cancel_request:['취소 요청',['awaiting_payment','paid','ready_to_ship']],return_request:['반품 요청',['shipping','delivered']],exchange_request:['교환 요청',['shipping','delivered']]};
             const d=config[key];title=d?d[0]:definitions[key]?.label;
             const allowed=d?d[1]:definitions[key]?.from || [];
             html='<p class="order-notice">'+esc(order.order_no)+' · 선택 상품 '+targetItems.length+'건\n'+esc(title)+' 처리를 진행하시겠습니까?</p>';

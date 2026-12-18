@@ -158,6 +158,7 @@ class CrossRoleIntegrationTest extends TestCase
     public function test_distributor_shipping_update_is_visible_to_channel_admin_admin_and_user()
     {
         $data = $this->createLinkedOrder('Flow');
+        app(\App\Services\OrderFulfillmentService::class)->change($data['item'], OrderItemStatus::READY_TO_SHIP);
         $item = $data['item'];
         $distributor = $data['distributor'];
 

@@ -70,7 +70,7 @@
 @include('components.table-empty-row', ['columns' => 5])@endforelse
 </tbody></table></div><div class="shop-actions"><a href="{{ route('channel.info_update',$shop->id) }}">정보수정</a><button type="button" data-detail-close class="secondary">닫기</button></div></dialog>
 @endunless
-<div class="shop-actions"><a href="{{ route('channel.info_update',$shop->id) }}">정보수정</a><a href="{{ route('channel.shop.open',$shop->id) }}" target="_blank" rel="noopener">Shop채널보기</a><a href="{{ route('channel.shop_list') }}" class="secondary">목록</a></div>
+<div class="shop-actions"><a href="{{ route('channel.info_update',$shop->id) }}">정보수정</a>@if(app(\App\Services\ShopChannelRuntime::class)->isChannelAvailable($shop)) <a href="{{ route('channel.shop.open',$shop->id) }}" target="_blank" rel="noopener">Shop채널보기</a> @else <span>운영 중지</span> @endif<a href="{{ route('channel.shop_list') }}" class="secondary">목록</a></div>
 </div></div></div>
 @endsection
 @push('styles')<link rel="stylesheet" href="{{ asset('channel_assets/css/shop-configuration.css') }}">@endpush

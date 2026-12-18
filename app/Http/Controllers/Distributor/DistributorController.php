@@ -106,8 +106,8 @@ class DistributorController extends Controller
             'export' => 'nullable|in:1',
         ]);
         $query = $this->orderItemQuery($distributor);
-        $statuses = $completed ? [OrderItemStatus::SHIPPING, OrderItemStatus::DELIVERED, OrderItemStatus::CONFIRMED] : [OrderItemStatus::PAID, OrderItemStatus::READY_TO_SHIP];
-        $legacy = $completed ? ['Shipped', 'Delivered', 'Confirmed', '배송중', '배송완료', '구매확정'] : ['Payment Captured', 'New', 'In Process', '결제완료', '배송대기', '배송준비중'];
+        $statuses = $completed ? [OrderItemStatus::SHIPPING, OrderItemStatus::DELIVERED, OrderItemStatus::CONFIRMED] : [OrderItemStatus::READY_TO_SHIP];
+        $legacy = $completed ? ['Shipped', 'Delivered', 'Confirmed', '배송중', '배송완료', '구매확정'] : ['In Process', '배송대기', '배송준비중'];
         // Canonical status takes precedence over an out-of-date legacy label or old tracking number.
         $query->where(fn ($q) => $q->whereIn('status_code', $statuses)->orWhere(fn ($q) => $q->where(fn ($q) => $q->whereNull('status_code')->orWhere('status_code', ''))->whereIn('item_status', $legacy)));
         $date = ($filters['date_type'] ?? 'created_at') === 'shipped_at' ? 'shipped_at' : 'created_at';
@@ -158,7 +158,9 @@ class DistributorController extends Controller
         if (! $distributor) {
             return redirect()->route('distributor.login');
         }
-        $order = $this->orderItemRow($this->orderItemQuery($distributor)->findOrFail($id));
+        $item = $this->orderItemQuery($distributor)->findOrFail($id);
+        abort_if(in_array($item->normalized_status, [OrderItemStatus::AWAITING_PAYMENT, OrderItemStatus::PAID], true), 404);
+        $order = $this->orderItemRow($item);
         $embedded = request()->boolean('frame');
 
         return response()->view('distributor.order_details', compact('order', 'distributor', 'embedded'))->header('Cache-Control', 'private, no-store');
@@ -181,7 +183,7 @@ class DistributorController extends Controller
         ]);
         DB::transaction(function () use ($distributor, $id, $data) {
             $item = $this->orderItemQuery($distributor)->lockForUpdate()->findOrFail($id);
-            if (! in_array($item->normalized_status, [OrderItemStatus::PAID, OrderItemStatus::READY_TO_SHIP, OrderItemStatus::SHIPPING], true)) {
+            if (! in_array($item->normalized_status, [OrderItemStatus::READY_TO_SHIP, OrderItemStatus::SHIPPING], true)) {
                 throw ValidationException::withMessages(['status_code' => '현재 주문의 배송정보가 확정되었습니다. 처리 상태를 확인해 주세요.']);
             }
             $before = $item->only(['status_code', 'courier_name', 'tracking_number', 'recipient_name', 'recipient_postcode', 'recipient_address', 'recipient_address_detail']);
@@ -215,7 +217,7 @@ class DistributorController extends Controller
             $items = $this->orderItemQuery($distributor)->whereIn('id', array_column($rows, 'id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             foreach ($rows as $row) {
                 $item = $items->get($row['id']);
-                if (! $item || ! in_array($item->normalized_status, [OrderItemStatus::PAID, OrderItemStatus::READY_TO_SHIP], true)) {
+                if (! $item || ! in_array($item->normalized_status, [OrderItemStatus::READY_TO_SHIP], true)) {
                     throw ValidationException::withMessages(['invoice_file' => $row['line'].'행: 본인에게 배정된 발주 대기 상품만 처리할 수 있습니다. 파일의 어느 행도 적용하지 않았습니다.']);
                 }
             }
@@ -305,8 +307,8 @@ class DistributorController extends Controller
             'request_date' => $item->created_at?->format('Y-m-d H:i:s') ?? '-',
             'shipped_date' => $item->shipped_at?->format('Y-m-d H:i:s') ?? '-',
             'courier' => $item->courier_name ?? '', 'tracking_no' => $item->tracking_number ?? '',
-            'can_edit_shipping' => in_array($item->normalized_status, [OrderItemStatus::PAID, OrderItemStatus::READY_TO_SHIP, OrderItemStatus::SHIPPING], true),
-            'pending' => in_array($item->normalized_status, [OrderItemStatus::PAID, OrderItemStatus::READY_TO_SHIP], true),
+            'can_edit_shipping' => in_array($item->normalized_status, [OrderItemStatus::READY_TO_SHIP, OrderItemStatus::SHIPPING], true),
+            'pending' => in_array($item->normalized_status, [OrderItemStatus::READY_TO_SHIP], true),
             'status_options' => $item->normalized_status === OrderItemStatus::SHIPPING ? ['shipping' => '배송중', 'delivered' => '배송완료'] : ['ready_to_ship' => '배송대기', 'shipping' => '배송중'],
         ];
     }
