@@ -28,6 +28,8 @@ return [
     |
     */
 
+    'member_document_peer_root' => env('MEMBER_DOCUMENT_PEER_ROOT'),
+
     'disks' => [
 
         'local' => [

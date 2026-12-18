@@ -20,10 +20,10 @@ class ChannelInformation
         return compact('admin','vendor','details','member','certification','policyDocuments') + ['activeChannels'=>\App\Models\ShopChannel::where('vendor_id',$admin->vendor_id)->where('status',1)->count()];
     }
 
-    private function sameFile(?string $path, $uploaded): bool
+    private function sameFile(int $vendorId, ?string $path, $uploaded): bool
     {
         if (!$path || !$uploaded) return false;
-        $full = str_starts_with($path, 'member-documents/') ? Storage::disk('local')->path($path)
+        $full = str_starts_with($path, 'member-documents/') ? MemberDocumentStorage::locate($vendorId, $path)?->path($path)
             : (basename($path) === $path ? public_path('front/images/bank_copies/'.$path) : null);
         return $full && is_file($full) && hash_file('sha256',$full) === hash_file('sha256',$uploaded->getRealPath());
     }
@@ -50,7 +50,7 @@ class ChannelInformation
             if (preg_replace('/[ -]/','',(string)($data[$field] ?? '')) !== preg_replace('/[ -]/','',(string)$details?->$field)) $sensitiveChange = true;
         }
         foreach (['bank_copy'=>'bank_copy_image','cert_brn'=>'address_proof_image'] as $field=>$column) {
-            if ($request->hasFile($field) && !$this->sameFile($details?->$column,$request->file($field))) $sensitiveChange = true;
+            if ($request->hasFile($field) && !$this->sameFile($vendor->id, $details?->$column,$request->file($field))) $sensitiveChange = true;
         }
         if ((int)$vendor->status === 1 && $sensitiveChange && !$requesting) {
             throw ValidationException::withMessages(['certification'=>'인증된 사업자·계좌·서류를 변경하려면 재인증 요청으로 제출해 주세요.']);

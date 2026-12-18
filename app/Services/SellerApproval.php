@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Models\Vendor;
 use App\Models\VendorsBusinessDetail;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class SellerApproval
@@ -22,7 +21,7 @@ class SellerApproval
         foreach (['address_proof_image' => '사업자등록증', 'bank_copy_image' => '통장사본'] as $field => $label) {
             $path = $business?->$field;
             $exists = $path && $vendor && (str_starts_with($path, 'member-documents/'.$vendor->id.'/')
-                ? Storage::disk('local')->exists($path)
+                ? MemberDocumentStorage::locate($vendor->id, $path) !== null
                 : (basename($path) === $path && is_file(public_path('front/images/bank_copies/'.$path))));
             if (! $exists) { $issues[] = $label.' 파일을 확인할 수 없습니다.'; }
         }
