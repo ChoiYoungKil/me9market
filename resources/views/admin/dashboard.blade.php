@@ -25,8 +25,8 @@
         @php($chartPalette = $adminChartPalettes[$loop->index])
         <section class="admin-panel">
             <h2>{{ $chart['title'] }}</h2>
-            @if($chart['rows']->isNotEmpty())<div class="dashboard-chart"><div id="sales-chart-{{ $loop->index }}" class="google-sales-chart" aria-label="{{ $chart['title'] }}" role="img"></div></div>@endif
-            @if($chart['rows']->isNotEmpty())
+            @if($chart['rows']->max('amount') > 0)
+                <div class="dashboard-chart"><div id="sales-chart-{{ $loop->index }}" class="google-sales-chart" aria-label="{{ $chart['title'] }}" role="img">매출 비중 차트를 표시할 수 없으면 아래 표에서 금액을 확인해 주세요.</div></div>
                 <ul class="admin-chart-legend" aria-label="{{ $chart['title'] }} 색상 안내">
                     @foreach($chart['rows'] as $row)
                         <li title="{{ $row->{$chart['label']} ?: '미분류' }}">
@@ -35,6 +35,8 @@
                         </li>
                     @endforeach
                 </ul>
+            @elseif($chart['rows']->isNotEmpty())
+                <p class="dashboard-zero-sales"><strong>이번 달 구매확정 매출은 0원입니다.</strong>매출이 발생하면 비중 차트가 표시됩니다.</p>
             @endif
             <div class="dashboard-table tb01"><table><thead><tr><th>구분</th><th>수량</th><th>상품 매출</th></tr></thead><tbody>
                 @forelse($chart['rows'] as $row)<tr><td>{{ $row->{$chart['label']} ?: '미분류' }}</td><td>{{ number_format($row->quantity) }}</td><td>{{ number_format($row->amount) }}원</td></tr>
@@ -64,6 +66,7 @@
 
 @endsection
 @push('scripts')
+@if($topProducts->max('amount') > 0 || $topCategories->max('amount') > 0)
 <script src="https://www.gstatic.com/charts/loader.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
@@ -85,4 +88,5 @@ document.addEventListener('DOMContentLoaded',()=>{
  });
 });
 </script>
+@endif
 @endpush

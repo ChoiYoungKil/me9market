@@ -45,6 +45,8 @@
 .portal-admin #contents.commerce-dashboard .admin-dashboard-lists>.span-2{grid-column:auto}
 .portal-admin #contents.commerce-dashboard .admin-panel{min-width:0;padding:24px;border:0;border-radius:12px;background:#fff;box-shadow:none}
 .portal-admin #contents.commerce-dashboard h2{font-size:16px;font-weight:700;color:#4b6cf7;line-height:1.5;margin:0 0 20px}
+.portal-admin #contents.commerce-dashboard .dashboard-zero-sales{margin:0 0 16px;padding:14px 16px;background:#f3f6fc;color:#52617a;border-radius:8px;font-size:13px;line-height:1.65}
+.portal-admin #contents.commerce-dashboard .dashboard-zero-sales strong{display:block;color:#253855;font-size:14px}
 .portal-admin #contents.commerce-dashboard .dashboard-chart{height:300px;margin-bottom:16px}
 .portal-admin #contents.commerce-dashboard .dashboard-table{overflow:auto;max-width:100%}
 .portal-admin #contents.commerce-dashboard table{width:100%;min-width:320px;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:1.6}

@@ -23,7 +23,9 @@
     @foreach([['total','전체',null,'channel.order.list'],['paid','결제완료','paid','channel.order.list'],['shipping_ready','배송대기중','ready_to_ship','channel.order.list'],['shipping','배송중','shipping','channel.order.list'],['complete','구매확정','confirmed','channel.order.list'],['cancel_request','취소요청','cancel_requested','channel.order.cancel_list'],['return_request','반품신청','return_requested','channel.order.return_list']] as [$key,$label,$status,$route])
         <a href="{{ route($route, $range + ($status ? ['order_statuses'=>[$status]] : [])) }}" class="dashboard-metric" data-metric="{{ $key }}"><span>{{ $label }}</span><div><strong>{{ number_format($counts[$key] ?? 0) }}</strong><small>건</small></div></a>
     @endforeach
-    </section>@endif
+    </section>
+    <p class="dashboard-sales-note">전체는 취소·반품·교환 완료를 포함한 주문번호 기준입니다. 주요 상태만 표시하며, 한 주문의 상품별 상태가 다르면 여러 항목에 포함될 수 있습니다.</p>
+    @endif
     <div class="dashboard-overview">
         <section class="dashboard-panel dashboard-company" aria-labelledby="company-title"><h2 id="company-title">채널관리 정보보기</h2><dl>
             <div><dt>회원사명</dt><dd>{{ $company?->shop_name ?: $vendor?->name ?: $user->name }}</dd></div>
@@ -31,7 +33,7 @@
             <div><dt>대표연락처</dt><dd>{{ $company?->shop_mobile ?: $vendor?->mobile ?: '미등록' }}</dd></div>
             <div><dt>대표이메일</dt><dd>{{ $company?->shop_email ?: $vendor?->email ?: '미등록' }}</dd></div>
         </dl>@if($canViewSettings)<a class="dashboard-more" href="{{ route('channel.info.management') }}">정보관리 보기</a>@endif</section>
-        @if($canViewOrders)<section class="dashboard-panel dashboard-chart" aria-labelledby="shop-sales-title"><h2 id="shop-sales-title">Shop 채널 판매현황</h2><p class="dashboard-caption">최근 15일 · 판매수량 기준</p>
+        @if($canViewOrders)<section class="dashboard-panel dashboard-chart" aria-labelledby="shop-sales-title"><h2 id="shop-sales-title">Shop 채널 판매현황</h2><p class="dashboard-caption">최근 15일 · 판매수량 {{ number_format($shopSales['data']->sum()) }}개</p>
             <div class="dashboard-chart-wrap"><canvas id="dashboard-shop-chart" role="img" aria-label="최근 15일 Shop 채널별 판매수량 원그래프"></canvas>@if($shopSales['labels']->isEmpty())<p class="dashboard-chart-empty">집계된 판매 내역이 없습니다.</p>@endif</div>
             <details class="dashboard-chart-values"><summary>판매수량 보기</summary><ul>@forelse($shopSales['labels'] as $i => $label)<li>{{ $label }} <strong>{{ number_format($shopSales['data'][$i]) }}개</strong></li>@empty<li>집계된 판매 내역이 없습니다.</li>@endforelse</ul></details>
         </section>
