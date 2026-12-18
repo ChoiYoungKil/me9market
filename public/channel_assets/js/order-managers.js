@@ -54,12 +54,12 @@
             feedback.textContent = original ? '이메일을 변경하지 않으면 중복확인을 다시 하지 않아도 됩니다.' : '이메일 입력 후 중복확인을 진행해 주세요.';
         });
         form.querySelector('[data-manager-postcode]').addEventListener('click', () => {
-            if (!window.daum?.Postcode) { alert('주소 검색을 불러오지 못했습니다. 우편번호와 주소를 직접 입력하거나 잠시 후 다시 시도해 주세요.'); return; }
+            if (!window.kakao?.Postcode) { alert('주소 검색을 불러오지 못했습니다. 우편번호와 주소를 직접 입력하거나 잠시 후 다시 시도해 주세요.'); return; }
             const dialog=document.getElementById('manager-postcode');
             const widget=document.getElementById('manager-postcode-widget');
             widget.replaceChildren();
             dialog.showModal();
-            new window.daum.Postcode({oncomplete:data=>{
+            new window.kakao.Postcode({oncomplete:data=>{
                 field('dispatch_postcode').value=data.zonecode;
                 field('dispatch_address').value=data.userSelectedType==='R'?data.roadAddress:data.jibunAddress;
                 dialog.close();field('dispatch_address_detail').focus();

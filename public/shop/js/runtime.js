@@ -216,7 +216,7 @@ document.addEventListener('DOMContentLoaded', function () {
             function openPostcode() {
                 if (!dialog.open) return;
                 container.textContent = '';
-                new window.daum.Postcode({
+                new window.kakao.Postcode({
                     width:'100%', height:420,
                     oncomplete:function (data) {
                         form.elements.pincode.value = data.zonecode;
@@ -229,9 +229,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                 }).embed(container);
             }
-            if (window.daum && window.daum.Postcode) { openPostcode(); return; }
+            if (window.kakao && window.kakao.Postcode) { openPostcode(); return; }
             var script = document.createElement('script');
-            script.src = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+            script.src = 'https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
             script.onload = openPostcode;
             script.onerror = function () { container.textContent = '주소 검색을 불러오지 못했습니다. 닫은 후 주소를 직접 입력해 주세요.'; };
             document.head.appendChild(script);

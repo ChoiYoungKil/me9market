@@ -399,66 +399,10 @@
     </div>
 
     <!-- 다음 우편번호 레이어 -->
-    <div id="daumPostcodeLayer" style="display:none;position:fixed;overflow:hidden;z-index:10000;-webkit-overflow-scrolling:touch; border:1px solid #333; background:#fff;">
-        <img src="//t1.daumcdn.net/postcode/resource/images/close.png" id="btnCloseLayer" style="cursor:pointer;position:absolute;right:-3px;top:-3px;z-index:1" onclick="closeDaumPostcode()" alt="닫기 버튼">
-    </div>
-
-    <!-- 다음 우편번호 스크립트 -->
-    <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+    @include('partials.postcode')
     <script>
-        var element_layer = document.getElementById('daumPostcodeLayer');
 
-        function closeDaumPostcode() {
-            element_layer.style.display = 'none';
-        }
 
-        function execDaumPostcode() {
-            new daum.Postcode({
-                oncomplete: function (data) {
-                    var addr = '';
-                    if (data.userSelectedType === 'R') { addr = data.roadAddress; } else { addr = data.jibunAddress; }
-                    document.getElementById('zipcode').value = data.zonecode;
-                    document.getElementById("address1").value = addr;
-                    document.getElementById("address2").focus();
-                    element_layer.style.display = 'none';
-                },
-                width: '100%',
-                height: '100%',
-                maxSuggestItems: 5
-            }).embed(element_layer);
-            element_layer.style.display = 'block';
-            initLayerPosition();
-        }
-
-        function execDaumPostcodeShop() {
-            new daum.Postcode({
-                oncomplete: function (data) {
-                    var addr = '';
-                    if (data.userSelectedType === 'R') { addr = data.roadAddress; } else { addr = data.jibunAddress; }
-                    document.getElementById('shop_zipcode').value = data.zonecode;
-                    document.getElementById("shop_address1").value = addr;
-                    document.getElementById("shop_address2").focus();
-                    element_layer.style.display = 'none';
-                },
-                width: '100%',
-                height: '100%',
-                maxSuggestItems: 5
-            }).embed(element_layer);
-            element_layer.style.display = 'block';
-            initLayerPosition();
-        }
-
-        function initLayerPosition() {
-            var width = 450;
-            var height = 500;
-            var borderWidth = 1;
-
-            element_layer.style.width = width + 'px';
-            element_layer.style.height = height + 'px';
-            element_layer.style.border = borderWidth + 'px solid #333';
-            element_layer.style.left = (((window.innerWidth || document.documentElement.clientWidth) - width) / 2) + 'px';
-            element_layer.style.top = (((window.innerHeight || document.documentElement.clientHeight) - height) / 2) + 'px';
-        }
 
         $(document).ready(function () {
             $('input[name="type"]').change(function () {

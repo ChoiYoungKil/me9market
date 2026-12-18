@@ -67,6 +67,6 @@
 @endsection
 @push('scripts')
 <script>window.Me9OrderData = @json($payload); window.Me9ClaimDefinitions = @json(\App\Support\OrderClaimActions::definitions());</script>
-<script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+<script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
 <script src="/channel_assets/js/order-workspace.js?v={{ filemtime(public_path('channel_assets/js/order-workspace.js')) }}"></script>
 @endpush

@@ -93,10 +93,10 @@
     document.addEventListener('click', e=>{
         const postcode=e.target.closest('[data-order-postcode]');
         if(postcode){
-            if(!window.daum?.Postcode){error.textContent='주소 검색을 불러오지 못했습니다. 주소를 직접 입력해 주세요.';return;}
+            if(!window.kakao?.Postcode){error.textContent='주소 검색을 불러오지 못했습니다. 주소를 직접 입력해 주세요.';return;}
             const target=form.elements[postcode.dataset.orderPostcode],dialog=document.getElementById('order-postcode'),widget=document.getElementById('order-postcode-widget');
             widget.replaceChildren();dialog.showModal();
-            new window.daum.Postcode({oncomplete:data=>{target.value='('+data.zonecode+') '+(data.userSelectedType==='R'?data.roadAddress:data.jibunAddress);dialog.close();target.focus();},width:'100%',height:'100%'}).embed(widget);
+            new window.kakao.Postcode({oncomplete:data=>{target.value='('+data.zonecode+') '+(data.userSelectedType==='R'?data.roadAddress:data.jibunAddress);dialog.close();target.focus();},width:'100%',height:'100%'}).embed(widget);
             return;
         }
         const close=e.target.closest('[data-close-dialog]');if(close){document.getElementById(close.dataset.closeDialog).close();return;}

@@ -659,59 +659,10 @@
     </div><!-- //contents -->
 
 
-    <div id="daumPostcodeLayer"
-        style="display:none;position:fixed;overflow:hidden;z-index:10000;-webkit-overflow-scrolling:touch;">
-        <img src="//t1.daumcdn.net/postcode/resource/images/close.png" id="btnCloseLayer"
-            style="cursor:pointer;position:absolute;right:-3px;top:-3px;z-index:1" onclick="closeDaumPostcode()"
-            alt="닫기 버튼">
-    </div>
+    @include('partials.postcode')
+    <script>
 
-    <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
-    <script type="text/javascript">
-        var element_layer = document.getElementById('daumPostcodeLayer');
 
-        function closeDaumPostcode() {
-            element_layer.style.display = 'none';
-        }
-
-        function execDaumPostcode(zipcodeId, addr1Id, addr2Id) {
-            new daum.Postcode({
-                oncomplete: function (data) {
-                    var addr = '';
-
-                    if (data.userSelectedType === 'R') {
-                        addr = data.roadAddress;
-                    } else {
-                        addr = data.jibunAddress;
-                    }
-
-                    document.getElementById(zipcodeId).value = data.zonecode;
-                    document.getElementById(addr1Id).value = addr;
-                    document.getElementById(addr2Id).focus();
-
-                    element_layer.style.display = 'none';
-                },
-                width: '100%',
-                height: '100%',
-                maxSuggestItems: 5
-            }).embed(element_layer);
-
-            element_layer.style.display = 'block';
-            initLayerPosition();
-        }
-
-        function initLayerPosition() {
-            var width = 400;
-            var height = 500;
-            var borderWidth = 1;
-
-            element_layer.style.width = width + 'px';
-            element_layer.style.height = height + 'px';
-            element_layer.style.border = borderWidth + 'px solid #333';
-            element_layer.style.backgroundColor = '#fff';
-            element_layer.style.left = (((window.innerWidth || document.documentElement.clientWidth) - width) / 2) + 'px';
-            element_layer.style.top = (((window.innerHeight || document.documentElement.clientHeight) - height) / 2) + 'px';
-        }
 
         /* 파일 */
         var uploadFile = $('.fileBox .uploadBtn');

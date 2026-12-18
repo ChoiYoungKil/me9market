@@ -79,16 +79,16 @@
     });
     form.querySelector('[data-postcode]')?.addEventListener('click', async () => {
         try {
-            if (!window.daum?.Postcode) await new Promise((resolve,reject) => {
+            if (!window.kakao?.Postcode) await new Promise((resolve,reject) => {
                 const script = document.createElement('script');
-                script.src = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+                script.src = 'https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
                 script.onload = resolve; script.onerror = reject; document.head.append(script);
             });
             const dialog = document.querySelector('#member-postcode-dialog');
             const container = dialog.querySelector('#member-postcode');
             container.replaceChildren();
             dialog.showModal();
-            new daum.Postcode({width:'100%',height:'100%',oncomplete:address => {
+            new kakao.Postcode({width:'100%',height:'100%',oncomplete:address => {
                 form.querySelector('#zipcode').value = address.zonecode;
                 form.querySelector('#address1').value = address.userSelectedType === 'R' ? address.roadAddress : address.jibunAddress;
                 dirty = true;

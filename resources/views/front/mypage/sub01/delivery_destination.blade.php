@@ -301,17 +301,8 @@
     </div>
 
     <!-- 다음 우편번호 레이어 -->
-    <div id="daumPostcodeLayer"
-        style="display:none;position:fixed;overflow:hidden;z-index:10000;-webkit-overflow-scrolling:touch;">
-        <img src="//t1.daumcdn.net/postcode/resource/images/close.png" id="btnCloseLayer"
-            style="cursor:pointer;position:absolute;right:-3px;top:-3px;z-index:1" onclick="closeDaumPostcode()"
-            alt="닫기 버튼">
-    </div>
-
-    <!-- 다음 우편번호 스크립트 -->
-    <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
-    <script type="text/javascript">
-        var element_layer = document.getElementById('daumPostcodeLayer');
+    @include('partials.postcode')
+    <script>
         var hasDefaultDelivery = {{ $defaultDelivery ? 'true' : 'false' }};
 
         ["addDeliveryForm", "editDeliveryForm"].forEach(function (id) {
@@ -324,61 +315,7 @@
             });
         });
 
-        function closeDaumPostcode() {
-            element_layer.style.display = 'none';
-        }
 
-        // target_zipcode, target_addr1, target_addr2 인자를 받도록 수정
-        function execDaumPostcode(zipcodeId, addr1Id, addr2Id) {
-            new daum.Postcode({
-                oncomplete: function (data) {
-                    var addr = '';
-                    var extraAddr = '';
-
-                    if (data.userSelectedType === 'R') {
-                        addr = data.roadAddress;
-                    } else {
-                        addr = data.jibunAddress;
-                    }
-
-                    if (data.userSelectedType === 'R') {
-                        if (data.bname !== '' && /[동|로|가]$/g.test(data.bname)) {
-                            extraAddr += data.bname;
-                        }
-                        if (data.buildingName !== '' && data.apartment === 'Y') {
-                            extraAddr += (extraAddr !== '' ? ', ' + data.buildingName : data.buildingName);
-                        }
-                    }
-
-                    // 전달받은 ID를 사용하여 값 설정
-                    document.getElementById(zipcodeId).value = data.zonecode;
-                    document.getElementById(addr1Id).value = addr;
-                    document.getElementById(addr2Id).focus();
-
-                    element_layer.style.display = 'none';
-                },
-                width: '100%',
-                height: '100%',
-                maxSuggestItems: 5
-            }).embed(element_layer);
-
-            element_layer.style.display = 'block';
-            initLayerPosition();
-        }
-
-        function initLayerPosition() {
-            var width = Math.min(400, window.innerWidth - 24);
-            var height = Math.min(500, window.innerHeight - 48);
-            var borderWidth = 1;
-
-            element_layer.style.width = width + 'px';
-            element_layer.style.height = height + 'px';
-            element_layer.style.border = borderWidth + 'px solid #333';
-            element_layer.style.backgroundColor = '#fff';
-
-            element_layer.style.left = (((window.innerWidth || document.documentElement.clientWidth) - width) / 2) + 'px';
-            element_layer.style.top = (((window.innerHeight || document.documentElement.clientHeight) - height) / 2) + 'px';
-        }
 
         /* 팝업 */
         $(".pop_btn").click(function () {

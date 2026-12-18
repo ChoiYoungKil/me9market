@@ -57,4 +57,4 @@
 <dialog id="info-stop-dialog" class="info-dialog"><form action="{{ route('channel.operation_stop.request') }}" method="POST">@csrf<h2>채널운영 중지요청</h2><p>운영 중인 Shop 채널: {{ $activeChannels }}개</p><p class="info-help">운영 중인 Shop 채널이 있으면 중지신청이 불가능합니다. 접수 후 총괄 관리자의 최종 승인이 필요합니다.</p><label>요청 메모<textarea name="closure_memo" maxlength="255"></textarea></label><div class="info-actions"><button type="submit" @disabled($activeChannels>0)>중지요청</button><button type="button" class="secondary" data-close-dialog>창닫기</button></div></form></dialog>
 </div></div>
 @endsection
-@push('scripts')<script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script><script src="{{ asset('channel_assets/js/information.js') }}?v={{ filemtime(public_path('channel_assets/js/information.js')) }}" defer></script>@endpush
+@push('scripts')<script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script><script src="{{ asset('channel_assets/js/information.js') }}?v={{ filemtime(public_path('channel_assets/js/information.js')) }}" defer></script>@endpush

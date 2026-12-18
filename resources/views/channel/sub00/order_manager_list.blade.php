@@ -33,6 +33,6 @@
 </div>
 @endsection
 @push('scripts')
-<script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+<script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
 <script src="/channel_assets/js/order-managers.js?v={{ filemtime(public_path('channel_assets/js/order-managers.js')) }}" defer></script>
 @endpush
