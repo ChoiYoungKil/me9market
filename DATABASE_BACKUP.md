@@ -29,3 +29,5 @@ gzip -t "$BACKUP_FILE" && gzip -dc "$BACKUP_FILE" | mysql --host=127.0.0.1 --use
 ```
 
 복원 후 테이블 목록과 각 테이블의 행 수, 주요 주문 데이터를 확인한다. 같은 디스크의 백업은 디스크 장애에 대비한 외부 사본을 대체할 수 없다.
+
+운영 me9market의 vw_mm_prm_base_coupon_on_goods 뷰가 MySQL 오류 1356을 반환할 때만 원본 SHOW CREATE VIEW 정의를 덤프 끝 SQL 주석으로 보존한다. 복원 시 의존성 및 권한을 복구한 후 별도로 생성해야 한다. 정상 뷰는 자동 복원 대상이다.

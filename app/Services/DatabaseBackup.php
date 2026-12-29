@@ -76,6 +76,27 @@ class DatabaseBackup
             $args[] = '--ssl-ca='.$ca;
             $args[] = '--ssl-mode=VERIFY_CA';
         }
+        // Keep the original DDL for the legacy invalid view without breaking table restores.
+        $appendix = '';
+        $view = 'vw_mm_prm_base_coupon_on_goods';
+        if ($config['database'] === 'me9market') {
+            try {
+                DB::select("SHOW FIELDS FROM `$view`");
+            } catch (\Illuminate\Database\QueryException $e) {
+                $error = $e->errorInfo[1] ?? null;
+                if ($error === 1356) {
+                    $ddl = (array) DB::selectOne("SHOW CREATE VIEW `$view`");
+                    if (empty($ddl['Create View'])) {
+                        throw new DomainException('뷰 정의 조회 실패');
+                    }
+                    $args[] = '--ignore-table='.$config['database'].'.'.$view;
+                    $appendix = "\n-- Invalid source view (1356). Repair dependencies before recreating.\n-- "
+                        .str_replace(["\r", "\n"], "\n-- ", $ddl['Create View']).";\n";
+                } elseif ($error !== 1146) {
+                    throw $e;
+                }
+            }
+        }
         $args[] = $config['database'];
         $process = new Process($args, null, ['MYSQL_PWD' => $config['password']]);
         $process->disableOutput()->setTimeout(7200);
@@ -91,6 +112,12 @@ class DatabaseBackup
                     hash_update($hash, $chunk);
                 }
             });
+            if ($code === 0 && $appendix !== '') {
+                if (gzwrite($stream, $appendix) !== strlen($appendix)) {
+                    throw new DomainException('뷰 정의 저장 실패');
+                }
+                hash_update($hash, $appendix);
+            }
         } finally {
             gzclose($stream);
         }
