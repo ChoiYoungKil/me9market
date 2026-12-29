@@ -4,6 +4,8 @@ use Illuminate\Support\Str;
 
 return [
 
+    'mysqldump' => env('MYSQLDUMP_PATH', 'mysqldump'),
+
     /*
     |--------------------------------------------------------------------------
     | Default Database Connection Name

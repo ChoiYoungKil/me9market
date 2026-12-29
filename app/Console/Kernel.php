@@ -15,6 +15,12 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
+        $schedule->command('db:backup')
+            ->timezone('Asia/Seoul')
+            ->dailyAt('12:00')
+            ->withoutOverlapping(180)
+            ->onOneServer();
+
         $schedule->command('settlements:generate')
             ->dailyAt('02:10')
             ->withoutOverlapping()
